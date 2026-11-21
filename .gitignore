@@ -38,5 +38,5 @@ Thumbs.db
 *.db-shm
 *.db-wal
 
-# Local Claude Code backups
-.claude/backups/
+# Claude
+.claude/
