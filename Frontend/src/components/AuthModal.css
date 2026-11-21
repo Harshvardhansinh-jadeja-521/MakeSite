@@ -1,0 +1,29 @@
+.auth-tabs {
+  display: flex;
+  margin-top: 20px;
+}
+
+.auth-tabs button {
+  flex: 1;
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.auth-form .btn {
+  margin-top: 4px;
+}
+
+.auth-skip {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13.5px;
+}
+
+.auth-skip .link-btn {
+  color: var(--fg-3);
+  font-weight: 500;
+}

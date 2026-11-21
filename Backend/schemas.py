@@ -205,3 +205,99 @@ class ErrorResponse(BaseModel):
     field: Optional[str] = Field(default=None, description="Target field associated with validation error")
     retry_after: Optional[int] = Field(default=None, description="Seconds to wait before retrying for rate limits")
     raw_response: Optional[str] = None
+
+
+# ----------------------------------------------------
+# Authentication Models
+# ----------------------------------------------------
+
+class UserRegisterRequest(BaseModel):
+    email: str = Field(..., description="User email address")
+    name: str = Field(..., min_length=2, max_length=100, description="Full display name")
+    password: str = Field(..., min_length=6, max_length=128, description="Account password (min 6 chars)")
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not clean or "@" not in clean or "." not in clean:
+            raise ValueError("Please provide a valid email address.")
+        return clean
+
+    @field_validator("name")
+    @classmethod
+    def sanitize_user_name(cls, v: str) -> str:
+        clean = sanitize_text(v)
+        if not clean or len(clean) < 2:
+            raise ValueError("Name must be at least 2 characters long.")
+        return clean
+
+
+class UserLoginRequest(BaseModel):
+    email: str = Field(..., description="User email address")
+    password: str = Field(..., description="Account password")
+
+    @field_validator("email")
+    @classmethod
+    def clean_login_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    name: str
+    created_at: str
+
+
+class AuthResponse(BaseModel):
+    user: UserResponse
+    token: str
+
+
+# ----------------------------------------------------
+# Saved Projects & History Models
+# ----------------------------------------------------
+
+class SaveProjectRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200, description="Project title or business name")
+    category: Optional[str] = None
+    location: Optional[str] = None
+    template_id: str = Field(default="modern-dark", description="Website template identifier")
+    business_data: Dict[str, Any] = Field(..., description="Business profile dictionary")
+    website_content: Dict[str, Any] = Field(..., description="Generated/edited website copy dictionary")
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, v: str) -> str:
+        clean = sanitize_text(v)
+        if not clean:
+            raise ValueError("Project title cannot be blank.")
+        return clean
+
+
+class ProjectResponse(BaseModel):
+    id: int
+    user_id: int
+    title: str
+    category: Optional[str] = None
+    location: Optional[str] = None
+    template_id: str
+    business_data: Dict[str, Any]
+    website_content: Dict[str, Any]
+    created_at: str
+    updated_at: str
+
+
+class ProjectsListResponse(BaseModel):
+    projects: List[ProjectResponse]
+
+
+# ----------------------------------------------------
+# Training Prompts & Stats Models
+# ----------------------------------------------------
+
+class TrainingStatsResponse(BaseModel):
+    total_prompts: int
+    successful_prompts: int
+    breakdown_by_type: Dict[str, int]

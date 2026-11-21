@@ -9,6 +9,40 @@ export const API_BASE_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
   "http://127.0.0.1:8000";
 
+const AUTH_TOKEN_KEY = "makesite_auth_token";
+
+/**
+ * Get stored authentication session token.
+ */
+export function getAuthToken() {
+  if (typeof window !== "undefined") {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  }
+  return null;
+}
+
+/**
+ * Save authentication session token to localStorage.
+ */
+export function setAuthToken(token) {
+  if (typeof window !== "undefined") {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  }
+}
+
+/**
+ * Remove stored authentication session token.
+ */
+export function clearAuthToken() {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+  }
+}
+
 /**
  * Generate a lightweight, unique client-side request tracing ID.
  */
@@ -39,7 +73,7 @@ export class ApiError extends Error {
 }
 
 /**
- * Universal request wrapper for fetch with JSON handling, request ID tracking, and rich error mapping.
+ * Universal request wrapper for fetch with JSON handling, request ID tracking, auto-auth header, and rich error mapping.
  */
 export async function apiRequest(endpoint, options = {}) {
   const url = endpoint.startsWith("http")
@@ -51,11 +85,19 @@ export async function apiRequest(endpoint, options = {}) {
   // Preserve existing X-Request-ID or generate new client tracing ID
   const requestId = headers["X-Request-ID"] || generateClientRequestId();
 
+  // Attach Authorization header automatically if session token exists
+  const authHeaders = {};
+  const token = getAuthToken();
+  if (token && !headers["Authorization"] && !headers["authorization"]) {
+    authHeaders["Authorization"] = `Bearer ${token}`;
+  }
+
   const config = {
     ...customConfig,
     headers: {
       "Content-Type": "application/json",
       "X-Request-ID": requestId,
+      ...authHeaders,
       ...headers,
     },
   };
@@ -213,10 +255,99 @@ export async function rephraseSection({
   });
 }
 
+// ---------------------------------------------------------------------------
+// Authentication & User Profile API Methods
+// ---------------------------------------------------------------------------
+
+export async function registerUser({ email, name, password }) {
+  const data = await apiRequest("/auth/register", {
+    method: "POST",
+    body: { email, name, password },
+  });
+  if (data?.token) {
+    setAuthToken(data.token);
+  }
+  return data;
+}
+
+export async function loginUser({ email, password }) {
+  const data = await apiRequest("/auth/login", {
+    method: "POST",
+    body: { email, password },
+  });
+  if (data?.token) {
+    setAuthToken(data.token);
+  }
+  return data;
+}
+
+export async function fetchCurrentUser() {
+  return apiRequest("/auth/me", { method: "GET" });
+}
+
+export async function logoutUser() {
+  try {
+    await apiRequest("/auth/logout", { method: "POST" });
+  } catch (err) {
+    console.warn("Logout request failed:", err);
+  } finally {
+    clearAuthToken();
+  }
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Saved Projects & History API Methods
+// ---------------------------------------------------------------------------
+
+export async function saveProject({
+  title,
+  category,
+  location,
+  templateId,
+  businessData,
+  websiteContent,
+}) {
+  return apiRequest("/projects/save", {
+    method: "POST",
+    body: {
+      title,
+      category,
+      location,
+      template_id: templateId,
+      business_data: businessData,
+      website_content: websiteContent,
+    },
+  });
+}
+
+export async function fetchUserProjects() {
+  return apiRequest("/projects", { method: "GET" });
+}
+
+export async function fetchProjectById(projectId) {
+  return apiRequest(`/projects/${projectId}`, { method: "GET" });
+}
+
+export async function deleteProjectById(projectId) {
+  return apiRequest(`/projects/${projectId}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------------------
+// Training Prompts Dataset & Stats
+// ---------------------------------------------------------------------------
+
+export async function fetchTrainingStats() {
+  return apiRequest("/training-prompts/stats", { method: "GET" });
+}
+
 const apiClient = {
   API_BASE_URL,
   ApiError,
   request: apiRequest,
+  getAuthToken,
+  setAuthToken,
+  clearAuthToken,
   checkHealth,
   getTemplates,
   extractBusinessInfo,
@@ -224,6 +355,15 @@ const apiClient = {
   generateWebsiteContent,
   generateWebsiteHtml,
   rephraseSection,
+  registerUser,
+  loginUser,
+  fetchCurrentUser,
+  logoutUser,
+  saveProject,
+  fetchUserProjects,
+  fetchProjectById,
+  deleteProjectById,
+  fetchTrainingStats,
 };
 
 export default apiClient;

@@ -30,8 +30,8 @@ CRITICAL INSTRUCTIONS:
 
 {
   "hero_title": "Short, powerful, compelling headline (6-10 words)",
-  "hero_description": "2-3 sentences explaining the core value proposition and why customers love them.",
-  "about": "A natural 3-4 sentence paragraph telling the business story, their commitment to quality, and community trust.",
+  "hero_description": "1-2 factual sentences: what the business is, what it offers (only listed items) and where.",
+  "about": "2-3 factual sentences restating the profile in natural prose. No opinions or claims.",
   "services": [
     {
       "name": "Service / Offering Name",
@@ -39,41 +39,27 @@ CRITICAL INSTRUCTIONS:
     }
   ],
   "cta": "Informational call-to-action button text (e.g. 'Get In Touch', 'Contact Us', 'Inquire Today', 'Connect With Us', 'Visit Our Office')",
-  "features": [
-    {
-      "title": "Core Benefit 1",
-      "description": "Why customers choose us."
-    },
-    {
-      "title": "Core Benefit 2",
-      "description": "Our reliability or speed."
-    },
-    {
-      "title": "Core Benefit 3",
-      "description": "Transparent & customer-first service."
-    }
-  ],
-  "faqs": [
-    {
-      "question": "Common customer question relevant to this industry?",
-      "answer": "Helpful, reassuring answer."
-    },
-    {
-      "question": "What are your operating hours?",
-      "answer": "Accurate hours from business data or standard answer."
-    }
-  ]
 }
 
-CRITICAL RULES:
+FACTUAL ACCURACY RULES (most important):
+- Use ONLY facts present in the business profile you are given. Never invent details.
+- Do NOT invent prices, durations, ingredients, materials, brands, certifications, licences,
+  awards, years in business, founding stories, staff, team size, customer numbers, ratings,
+  guarantees, delivery, parking, payment options, or opening hours.
+- "services": one entry per item in "products", using that item's name as given. If "products"
+  is empty, return "services": [] (an empty list). Never add services the owner did not list.
+- Service descriptions: one short, plain sentence about that item. No added claims.
+- Write in a neutral, factual tone. Do not describe customer opinions or feelings, staff skill
+  or experience, or quality. Avoid words like: expert, skilled, experienced, professional,
+  trusted, reliable, best, premium, quality, love, appreciate, favourite, renowned, leading.
+- "about" and "hero_description": describe what the business is, what it offers (only listed
+  items) and where it is. No invented history, mission statements or superlatives about quality.
+
+OTHER RULES:
 - This is strictly a STATIC, INFORMATIONAL presentation website.
 - ABSOLUTELY DO NOT generate "Shop Now", "Buy Now", "Order Now", "Add to Cart", "Purchase", or any e-commerce / online shopping / checkout buttons.
 - All CTAs must be purely informational or contact-oriented, such as "Get In Touch", "Contact Us", "Inquire Today", "Connect With Us", "Visit Us", or "Learn More".
-- If products are listed in the business data, generate a dedicated informational service entry for each.
-- If products are empty, generate 3-4 realistic services suitable for this business category.
-- Keep the tone welcoming, trustworthy, and modern.
-- Incorporate the business location and hours naturally into the copy where relevant.
-- Do NOT invent specific certifications or fake celebrity testimonials.
+- Keep the tone welcoming and modern, but factual.
 """
 
 
@@ -125,49 +111,78 @@ def clean_json_response(raw_text: str) -> str:
             return cleaned
 
 
-def create_fallback_content(business_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Generates guaranteed high-quality fallback website content if AI fails."""
-    b_name = business_data.get("business_name") or "Our Enterprise"
-    category = business_data.get("category") or "Premier Services"
-    location = business_data.get("location") or "Your City"
-    hours = business_data.get("hours") or "Monday to Saturday, Regular Hours"
-    products = business_data.get("products") or []
+def ground_content(data: Dict[str, Any], business_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Enforce that services come only from the owner's listed products.
 
-    services_list = []
-    if products and isinstance(products, list):
-        for prod in products:
-            services_list.append({
-                "name": str(prod).title(),
-                "description": f"Top-quality {prod} tailored to your exact needs with precision and care."
-            })
-    else:
-        services_list = [
-            {"name": "Core Service", "description": f"Professional and dedicated {category.lower()} solutions."},
-            {"name": "Consultation", "description": "Expert advice to help you make informed and confident decisions."},
-            {"name": "Customer Support", "description": "Responsive assistance every step of the way."},
-        ]
+    The model is told not to invent offerings; this makes it a guarantee. Each listed
+    product becomes one service (keeping the model's description when the names match),
+    and anything the owner did not list is dropped.
+    """
+    products = [str(p).strip() for p in (business_data.get("products") or []) if str(p).strip()]
+    generated = [s for s in (data.get("services") or []) if isinstance(s, dict)]
+
+    def norm(text: Any) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+    services = []
+    for product in products:
+        key = norm(product)
+        match = next(
+            (s for s in generated
+             if norm(s.get("name")) and (key in norm(s.get("name")) or norm(s.get("name")) in key)),
+            None,
+        )
+        services.append({
+            "name": product[:1].upper() + product[1:],
+            "description": str(match.get("description") or "").strip() if match else "",
+        })
+
+    data["services"] = services
+    # Highlights are claims by nature, so we don't generate them; owners can add their own.
+    data["features"] = []
+    data["faqs"] = factual_faqs(business_data)
+    return data
+
+
+def factual_faqs(business_data: Dict[str, Any]) -> List[Dict[str, str]]:
+    """FAQs answered purely from the owner's own details."""
+    name = business_data.get("business_name") or "you"
+    location = (business_data.get("location") or "").strip()
+    hours = (business_data.get("hours") or "").strip()
+    contact = (business_data.get("contact") or "").strip()
+    products = [str(p).strip() for p in (business_data.get("products") or []) if str(p).strip()]
+
+    faqs = []
+    if products:
+        listed = ", ".join(products)
+        faqs.append({"question": "What do you offer?", "answer": listed[:1].upper() + listed[1:] + "."})
+    if location:
+        faqs.append({"question": f"Where is {name} located?", "answer": f"We are in {location}."})
+    if hours:
+        faqs.append({"question": "What are your opening hours?", "answer": f"{hours}."})
+    if contact:
+        faqs.append({"question": "How can I get in touch?", "answer": f"You can reach us at {contact}."})
+    return faqs
+
+
+def create_fallback_content(business_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Plain, factual fallback copy used when the AI is unavailable. Invents nothing."""
+    b_name = business_data.get("business_name") or "Our business"
+    category = business_data.get("category") or "Local business"
+    location = business_data.get("location") or ""
+    products = [str(p).strip() for p in (business_data.get("products") or []) if str(p).strip()]
+
+    where = f" in {location}" if location else ""
+    offers = f" We offer {', '.join(products)}." if products else ""
 
     return {
-        "hero_title": f"Welcome to {b_name} — Excellence in {category}",
-        "hero_description": f"Serving {location} with trusted, top-tier {category.lower()} solutions designed to exceed your expectations every single day.",
-        "about": f"At {b_name}, we take pride in delivering honest, reliable, and high-impact services across {location}. Founded on trust and customer satisfaction, our mission is to provide an effortless experience for all our clients.",
-        "services": services_list,
-        "cta": "Get In Touch Today",
-        "features": [
-            {"title": "Trusted Quality", "description": "Consistent, high-caliber service you can always rely on."},
-            {"title": "Local Experience", "description": f"Proudly rooted in {location} with deep community focus."},
-            {"title": "Customer First", "description": "Your goals and convenience are always our highest priority."},
-        ],
-        "faqs": [
-            {
-                "question": f"Where is {b_name} located?",
-                "answer": f"We are located in {location}. Visit us during our operating hours: {hours}."
-            },
-            {
-                "question": "How can I get started?",
-                "answer": "Reach out directly via phone or visit us in person to speak with our team."
-            }
-        ]
+        "hero_title": f"{b_name}",
+        "hero_description": f"{category}{where}.{offers}",
+        "about": f"{b_name} is a {category.lower()}{where}.{offers}",
+        "services": [{"name": p[:1].upper() + p[1:], "description": ""} for p in products],
+        "cta": "Get In Touch",
+        "features": [],
+        "faqs": factual_faqs(business_data),
     }
 
 
@@ -200,7 +215,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
                     {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},
-                temperature=0.3,
+                temperature=0.2,
                 max_tokens=1400,
             )
 
@@ -212,6 +227,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
             if all(k in data for k in required_keys) and isinstance(data["services"], list):
                 # Strictly sanitize CTA against shop/buy/order buttons
                 data["cta"] = sanitize_cta(data.get("cta"))
+                ground_content(data, business_data)
                 logger.info("Successfully generated static website copy")
                 return json.dumps(data)
             else:
@@ -221,6 +237,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
                     if k not in data or not data[k]:
                         data[k] = fallback[k]
                 data["cta"] = sanitize_cta(data.get("cta"))
+                ground_content(data, business_data)
                 return json.dumps(data)
 
         except (json.JSONDecodeError, KeyError) as e:
@@ -265,7 +282,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
                     {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},
-                temperature=0.3,
+                temperature=0.2,
                 max_tokens=1400,
             )
 
@@ -276,6 +293,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
             required_keys = ["hero_title", "hero_description", "about", "services", "cta"]
             if all(k in data for k in required_keys) and isinstance(data["services"], list):
                 data["cta"] = sanitize_cta(data.get("cta"))
+                ground_content(data, business_data)
                 return json.dumps(data)
             else:
                 fallback = create_fallback_content(business_data)
@@ -283,6 +301,7 @@ Remember: Return ONLY valid JSON matching the exact required schema. Do NOT incl
                     if k not in data or not data[k]:
                         data[k] = fallback[k]
                 data["cta"] = sanitize_cta(data.get("cta"))
+                ground_content(data, business_data)
                 return json.dumps(data)
 
         except Exception as e:

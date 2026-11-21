@@ -23,8 +23,20 @@ Frontend/dist/
 *.log
 npm-debug.log*
 
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
 # OS / Editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# SQLite runtime files
+*.db-shm
+*.db-wal
+
+# Local Claude Code backups
+.claude/backups/
