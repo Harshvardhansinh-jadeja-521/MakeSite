@@ -14,11 +14,12 @@ def test_all():
     t_res = client.get("/templates")
     assert t_res.status_code == 200, f"Templates fetch failed: {t_res.text}"
     templates = t_res.json().get("templates", [])
-    assert len(templates) == 7, f"Expected 7 templates, got {len(templates)}"
     ids = [t["id"] for t in templates]
+    expected = [t["id"] for t in main.get_available_templates()]
+    assert ids == expected and len(ids) >= 7, f"Unexpected templates: {ids}"
     print(f"Loaded {len(templates)} templates: {ids}")
 
-    print("\n--- 3. Testing POST /generate-html for all 7 templates ---")
+    print(f"\n--- 3. Testing POST /generate-html for all {len(ids)} templates ---")
     sample_b = {
         "business_name": "Bean & Bloom",
         "category": "Artisan Cafe",

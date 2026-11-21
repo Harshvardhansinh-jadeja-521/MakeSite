@@ -14,6 +14,10 @@ const TEMPLATE_OPTIONS = [
   { id: "warm-artisan", name: "Sunset Bistro" },
   { id: "emerald-wellness", name: "Emerald Oasis" },
   { id: "tech-bold", name: "Dev Hub" },
+  { id: "rose-atelier", name: "Rose Atelier" },
+  { id: "coastal-breeze", name: "Coastal Breeze" },
+  { id: "ironworks", name: "Ironworks" },
+  { id: "bright-academy", name: "Bright Academy" },
 ];
 
 const DEVICE_OPTIONS = [
@@ -29,23 +33,6 @@ const EDITOR_TABS = [
   { id: "features", label: "Highlights" },
   { id: "contact", label: "Contact" },
 ];
-
-function detectIndustry(category = "", businessName = "", products = []) {
-  const text = `${category} ${businessName} ${Array.isArray(products) ? products.join(" ") : ""}`.toLowerCase();
-  if (text.match(/cafe|café|coffee|bakery|bistro|restaurant|food|pastry|roaster|tea|brew|diner|kitchen|espresso/)) {
-    return "cafe";
-  }
-  if (text.match(/salon|spa|wellness|beauty|hair|massage|nail|skincare|barber|aesthetic|yoga|therapy|clinic|physio/)) {
-    return "salon";
-  }
-  if (text.match(/finance|financial|wealth|consult|advisor|invest|tax|accounting|fiduciary|audit|cpa|fund|asset|legal|attorney/)) {
-    return "finance";
-  }
-  if (text.match(/shop|store|retail|boutique|hardware|market|print|mechanic|auto|electronics|studio|craft/)) {
-    return "retail";
-  }
-  return "general";
-}
 
 function WebsitePreview({
   businessData,
@@ -113,17 +100,17 @@ function WebsitePreview({
   // Extract and Sanitize Fields
   // ----------------------------------------------------
   const businessName = currentBusinessData?.business_name || "Your Business";
-  const category = currentBusinessData?.category || "Professional Services";
-  const location = currentBusinessData?.location || "Regional City";
-  const hours = currentBusinessData?.hours || "Regular Operating Hours";
+  const category = currentBusinessData?.category || "Local business";
+  const location = currentBusinessData?.location || "";
+  const hours = currentBusinessData?.hours || "";
   const contact = currentBusinessData?.contact || "";
   const products = currentBusinessData?.products || [];
-  const industry = detectIndustry(category, businessName, products);
 
-  // Content fallbacks
-  const heroTitle = currentContent?.hero_title || `Premier ${category} in ${location}`;
-  const heroDesc = currentContent?.hero_description || `Delivering trusted, top-tier ${typeof category === "string" ? category.toLowerCase() : category} solutions designed to exceed your expectations.`;
-  const aboutText = currentContent?.about || `At ${businessName}, we take pride in delivering honest, reliable, and high-impact services across ${location}. Founded on trust and customer satisfaction.`;
+  // Content fallbacks: only restate facts the owner gave us, never invent
+  const where = location ? ` in ${location}` : "";
+  const heroTitle = currentContent?.hero_title || businessName;
+  const heroDesc = currentContent?.hero_description || `${category}${where}.`;
+  const aboutText = currentContent?.about || `${businessName} is a ${String(category).toLowerCase()}${where}.`;
 
   const sanitizeCta = (text, fallback = "Connect With Us Today") => {
     if (!text || typeof text !== "string" || !text.trim()) return fallback;
@@ -145,33 +132,28 @@ function WebsitePreview({
 
   // Memoised so the preview fetch effect below doesn't re-run on every render
   /* eslint-disable react-hooks/exhaustive-deps */
-  const services = useMemo(() => (currentContent?.services && currentContent.services.length > 0)
+  // An empty list the user ends up with stays empty; we only fall back when the
+  // content has no list at all. Services fall back to the owner's own products.
+  const services = useMemo(() => Array.isArray(currentContent?.services)
     ? currentContent.services
-    : products.length > 0
-    ? products.map((p) => ({
-        name: typeof p === "string" ? p : "Service",
-        description: `High-quality ${p} tailored with precision and exceptional care.`,
-      }))
-    : [
-        { name: "Core Services", description: `Specialized and dependable ${category} solutions.` },
-        { name: "Expert Consultation", description: "Informed guidance to help you make confident decisions." },
-        { name: "Dedicated Support", description: "Customer-first assistance whenever you need it." },
-      ], [currentContent, currentBusinessData]);
+    : products.map((p) => ({ name: String(p), description: "" })),
+  [currentContent, currentBusinessData]);
 
-  const features = useMemo(() => (currentContent?.features && currentContent.features.length > 0)
-    ? currentContent.features
-    : [
-        { title: "Trusted Reliability", description: "Consistent, dependable service you can always rely on." },
-        { title: "Community Focused", description: `Proudly serving customers across ${location}.` },
-        { title: "Direct Communication", description: "Transparent, honest, and responsive client care." },
-      ], [currentContent, currentBusinessData]);
+  const features = useMemo(() => (Array.isArray(currentContent?.features) ? currentContent.features : []),
+  [currentContent]);
 
-  const faqs = useMemo(() => (currentContent?.faqs && currentContent.faqs.length > 0)
-    ? currentContent.faqs
-    : [
-        { question: `Where is ${businessName} located?`, answer: `We are located in ${location}. Contact us anytime during: ${hours}.` },
-        { question: "How do I get in touch?", answer: `You can reach out directly via ${contact || "our contact options"} or visit us during operating hours.` },
-      ], [currentContent, currentBusinessData]);
+  const faqs = useMemo(() => {
+    if (Array.isArray(currentContent?.faqs)) return currentContent.faqs;
+    const list = [];
+    if (location) {
+      list.push({
+        question: `Where is ${businessName} located?`,
+        answer: `We are in ${location}.${hours ? ` Opening hours: ${hours}.` : ""}`,
+      });
+    }
+    if (contact) list.push({ question: "How can I get in touch?", answer: `You can reach us at ${contact}.` });
+    return list;
+  }, [currentContent, currentBusinessData]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
   // ----------------------------------------------------
@@ -204,18 +186,11 @@ function WebsitePreview({
 
   const handleAddService = () => {
     const list = [...services];
-    list.push({
-      name: `Specialized ${category} Service`,
-      description: "Dedicated, premium quality solutions delivered by experienced professionals.",
-    });
+    list.push({ name: "New service", description: "" });
     handleUpdateContentField("services", list);
   };
 
   const handleDeleteService = (idx) => {
-    if (services.length <= 1) {
-      showToast("Keep at least one service.");
-      return;
-    }
     const list = services.filter((_, i) => i !== idx);
     handleUpdateContentField("services", list);
   };
@@ -229,10 +204,7 @@ function WebsitePreview({
 
   const handleAddFeature = () => {
     const list = [...features];
-    list.push({
-      title: "Guaranteed Satisfaction",
-      description: "Unwavering commitment to client success and transparent communication.",
-    });
+    list.push({ title: "New highlight", description: "" });
     handleUpdateContentField("features", list);
   };
 
@@ -250,10 +222,7 @@ function WebsitePreview({
 
   const handleAddFaq = () => {
     const list = [...faqs];
-    list.push({
-      question: "How do I book an appointment or consultation?",
-      answer: `Reach out to our team at ${contact || "our office"} or visit us during open hours.`,
-    });
+    list.push({ question: "New question", answer: "" });
     handleUpdateContentField("faqs", list);
   };
 
@@ -371,49 +340,6 @@ function WebsitePreview({
   const getCompleteHtml = () => {
     if (serverHtml) return serverHtml;
 
-    let industryHtml = "";
-    if (industry === "cafe") {
-      industryHtml = `
-      <div class="card" style="border-left: 4px solid #e05638; background: #131114;">
-        <span style="font-size:0.85rem; font-weight:700; color:#e5a93b; text-transform:uppercase;">☕ Artisan Roastery & Daily Bakes</span>
-        <h2 style="margin: 8px 0;">Signature Tasting Board & Fresh Roast Schedule</h2>
-        <p style="color:#94a3b8;">Small-batch roasted beans with origin transparency, paired with slow-fermented viennoiserie.</p>
-        <div style="background:rgba(255,255,255,0.04); padding:12px; border-radius:8px; margin: 16px 0; font-size:0.9rem;">
-          🥐 <strong>07:30 AM:</strong> Fresh Viennoiserie &bull; ☕ <strong>All Day:</strong> Single Origin Roast &bull; 🥖 <strong>11:00 AM:</strong> Sourdough Hearth
-        </div>
-      </div>`;
-    } else if (industry === "salon") {
-      industryHtml = `
-      <div class="card" style="border-left: 4px solid #10b981; background: #0c1514;">
-        <span style="font-size:0.85rem; font-weight:700; color:#34d399; text-transform:uppercase;">🌿 Sanctuary Rituals & Aesthetic Care</span>
-        <h2 style="margin: 8px 0;">Treatment Rituals & Holistic Sanctuary Menu</h2>
-        <p style="color:#94a3b8;">Unhurried botanical sessions designed to calm the nervous system, revive skin radiance, and restore natural balance.</p>
-        <div style="background:rgba(255,255,255,0.04); padding:12px; border-radius:8px; margin: 16px 0; font-size:0.9rem;">
-          ✨ Private Quiet Suites &bull; 🌿 100% Non-Toxic Formulations &bull; ⏱️ Dedicated 1-on-1 Specialist Care
-        </div>
-      </div>`;
-    } else if (industry === "finance") {
-      industryHtml = `
-      <div class="card" style="border-left: 4px solid #d97706; background: #0e141e;">
-        <span style="font-size:0.85rem; font-weight:700; color:#fbbf24; text-transform:uppercase;">⚖️ Fiduciary Standards & Capital Governance</span>
-        <h2 style="margin: 8px 0;">Fiduciary Oath & Strategic Wealth Mandates</h2>
-        <p style="color:#94a3b8;">Independent advisory unburdened by institutional conflicts of interest. Strict legal duty of care dedicated exclusively to your financial wellbeing.</p>
-        <div style="background:rgba(255,255,255,0.04); padding:12px; border-radius:8px; margin: 16px 0; font-size:0.9rem;">
-          🛡️ <strong>The Fiduciary Standard:</strong> Transparent fees, zero hidden commissions, and quarterly fiduciary audits.
-        </div>
-      </div>`;
-    } else if (industry === "retail") {
-      industryHtml = `
-      <div class="card" style="border-left: 4px solid #818cf8; background: #111422;">
-        <span style="font-size:0.85rem; font-weight:700; color:#818cf8; text-transform:uppercase;">📦 Inspected Goods & In-Store Inventory</span>
-        <h2 style="margin: 8px 0;">Curated Trade Showcase & Counter</h2>
-        <p style="color:#94a3b8;">Hand-selected inventory, transparent origin tracking, and dependable neighborhood service.</p>
-        <div style="background:rgba(255,255,255,0.04); padding:12px; border-radius:8px; margin: 16px 0; font-size:0.9rem;">
-          ● In Stock & Ready for Pickup &bull; Hand-Inspected Craft &bull; Direct Local Counter
-        </div>
-      </div>`;
-    }
-
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -448,13 +374,11 @@ function WebsitePreview({
       <h2>About ${escapeHtml(businessName)}</h2>
       <p>${escapeHtml(aboutText)}</p>
     </div>
-    ${industryHtml}
-    <h2>Capabilities & Services</h2>
-    ${services.map((s) => `<div class="card"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.description)}</p></div>`).join("")}
+    ${services.length ? `<h2>Services</h2>${services.map((s) => `<div class="card"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.description)}</p></div>`).join("")}` : ""}
     <div class="card" id="contact">
       <h2>Visit & Contact Details</h2>
       <p>📍 <strong>Location:</strong> ${escapeHtml(location)}</p>
-      <p>🕒 <strong>Hours:</strong> ${escapeHtml(hours)}</p>
+      ${hours ? `<p>🕒 <strong>Hours:</strong> ${escapeHtml(hours)}</p>` : ""}
       <p>📞 <strong>Direct Contact:</strong> ${escapeHtml(contact || "Available upon request")}</p>
       <button type="button" class="btn btn-copy-contact" data-contact="${escapeHtml(contact || location)}" style="margin-top:14px;">📋 Copy Contact Info</button>
     </div>
@@ -680,7 +604,6 @@ Built with MakeSite AI Engine.
     services,
     features,
     faqs,
-    industry,
     onContactClick: handleContactClick,
     onNavigateToSection: handleScrollToTarget,
     isEditing,
@@ -1217,7 +1140,6 @@ function renderTemplateSkin(props) {
     services,
     features,
     faqs,
-    industry = "general",
     onContactClick,
     onNavigateToSection,
     isEditing,
@@ -1259,10 +1181,9 @@ function renderTemplateSkin(props) {
           </div>
           <div className="tpl-nav-links">
             <a href="#about" onClick={(e) => onNavigateToSection ? onNavigateToSection("about", e) : onContactClick(e)}>About</a>
-            <a href="#industry-module" onClick={(e) => onNavigateToSection ? onNavigateToSection("industry-module", e) : onContactClick(e)}>
-              {industry === "cafe" ? "Artisan Menu" : industry === "salon" ? "Rituals" : industry === "finance" ? "Governance" : industry === "retail" ? "Showcase" : "Specialty"}
-            </a>
-            <a href="#services" onClick={(e) => onNavigateToSection ? onNavigateToSection("services", e) : onContactClick(e)}>Services</a>
+            {services.length > 0 && (
+              <a href="#services" onClick={(e) => onNavigateToSection ? onNavigateToSection("services", e) : onContactClick(e)}>Services</a>
+            )}
             {features && features.length > 0 && (
               <a href="#features" onClick={(e) => onNavigateToSection ? onNavigateToSection("features", e) : onContactClick(e)}>Features</a>
             )}
@@ -1278,7 +1199,7 @@ function renderTemplateSkin(props) {
             className={`tpl-eyebrow-pill ${isEditing ? "editable-inline-block" : ""}`}
             onClick={isEditing ? () => onFocusField("contact", "edit-location") : undefined}
           >
-            <span className="eyebrow-dot"></span> Verified Profile &bull;{" "}
+            <span className="eyebrow-dot"></span>{" "}
             <span
               contentEditable={isEditing}
               suppressContentEditableWarning={true}
@@ -1365,6 +1286,7 @@ function renderTemplateSkin(props) {
               {isEditing && <span className="inline-pen-badge">✎</span>}
             </div>
 
+            {hours && (
             <div
               className={`ribbon-card ${isEditing ? "editable-inline-block" : ""}`}
               onClick={isEditing ? () => onFocusField("contact", "edit-hours") : onContactClick}
@@ -1384,6 +1306,7 @@ function renderTemplateSkin(props) {
               </div>
               {isEditing && <span className="inline-pen-badge">✎</span>}
             </div>
+            )}
 
             <div
               className={`ribbon-card ${isEditing ? "editable-inline-block" : ""}`}
@@ -1432,201 +1355,13 @@ function renderTemplateSkin(props) {
         </div>
       </section>
 
-      {/* Industry-Specific Signature Module */}
-      <section className={`tpl-section tpl-industry-section tpl-industry-${industry}`} id="industry-module">
-        <div className="tpl-container">
-          {industry === "cafe" && (
-            <div className="industry-box cafe-box">
-              <div className="tpl-section-header">
-                <span className="tpl-section-badge">☕ Artisan Roastery & Daily Bakes</span>
-                <h2>Signature Tasting Board & Counter Roster</h2>
-                <p>Small-batch roasted beans with origin transparency, paired with slow-fermented viennoiserie.</p>
-              </div>
-
-              {/* Fresh Bakes Schedule Ticker */}
-              <div className="cafe-schedule-ribbon">
-                <div className="cafe-ticker-item">
-                  <span className="ticker-icon">🥐</span>
-                  <div>
-                    <strong>Morning Pull: 07:30 AM</strong>
-                    <span>Warm Butter Croissants & Almond Danishes</span>
-                  </div>
-                </div>
-                <div className="cafe-ticker-item">
-                  <span className="ticker-icon">☕</span>
-                  <div>
-                    <strong>Single-Origin Espresso: All Day</strong>
-                    <span>Washed Ethiopian Yirgacheffe & Colombian Geisha</span>
-                  </div>
-                </div>
-                <div className="cafe-ticker-item">
-                  <span className="ticker-icon">🥖</span>
-                  <div>
-                    <strong>Sourdough Hearth: 11:00 AM</strong>
-                    <span>Fresh Country Loaves & Focaccia Rounds</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Menu Board Grid */}
-              <div className="cafe-menu-grid">
-                {services.map((item, i) => (
-                  <div key={i} className="cafe-menu-card">
-                    <div className="cafe-card-top">
-                      <h3 className="cafe-item-name">{item.name}</h3>
-                      <span className="cafe-badge">{i % 2 === 0 ? "🌱 Organic Reserve" : "☕ Barista Selected"}</span>
-                    </div>
-                    <p className="cafe-item-desc">{item.description}</p>
-                    <div className="cafe-card-meta">
-                      <span className="cafe-flavor-note">
-                        {i === 0 ? "Notes: Bergamot, Wild Honey, Jasmine" : i === 1 ? "Crisp Flaky Shell • 72-Hour Lamination" : "Fresh Batch Brewed Daily"}
-                      </span>
-                      <span className="cafe-price-tag">Artisan Crafted</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {industry === "salon" && (
-            <div className="industry-box salon-box">
-              <div className="tpl-section-header">
-                <span className="tpl-section-badge">🌿 Sanctuary Rituals & Aesthetic Care</span>
-                <h2>Treatment Rituals & Holistic Menu</h2>
-                <p>Unhurried botanical sessions designed to calm the nervous system, revive skin radiance, and nurture wellbeing.</p>
-              </div>
-
-              {/* Sanctuary Guarantee */}
-              <div className="salon-sanctuary-bar">
-                <div className="sanctuary-badge">
-                  <span className="sanctuary-icon">✨</span>
-                  <span>Private Sound-Dampened Suites</span>
-                </div>
-                <div className="sanctuary-badge">
-                  <span className="sanctuary-icon">🌿</span>
-                  <span>100% Non-Toxic & Vegan Formulations</span>
-                </div>
-                <div className="sanctuary-badge">
-                  <span className="sanctuary-icon">⏱️</span>
-                  <span>Unhurried 1-on-1 Dedicated Specialist Time</span>
-                </div>
-              </div>
-
-              {/* Rituals Grid */}
-              <div className="salon-rituals-grid">
-                {services.map((ritual, i) => {
-                  const durations = ["45 Min Express Care", "60 Min Signature Ritual", "90 Min Deep Restoration"];
-                  return (
-                    <div key={i} className="salon-ritual-card">
-                      <div className="salon-card-badge-row">
-                        <span className="duration-pill">⏱️ {durations[i % durations.length]}</span>
-                        <span className="purity-pill">Botanical Reserve</span>
-                      </div>
-                      <h3 className="salon-ritual-title">{ritual.name}</h3>
-                      <p className="salon-ritual-desc">{ritual.description}</p>
-                      <div className="salon-card-footer">
-                        <span className="ritual-sensory">Includes Aromatherapy Scalp & Tension Release</span>
-                        <button type="button" className="salon-inquire-link" onClick={onContactClick}>Inquire Availability &rarr;</button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {industry === "finance" && (
-            <div className="industry-box finance-box">
-              <div className="tpl-section-header">
-                <span className="tpl-section-badge">⚖️ Fiduciary Oath & Strategic Governance</span>
-                <h2>Fiduciary Standards & Capital Advisory</h2>
-                <p>Independent capital stewardship unburdened by institutional conflicts of interest. Strict legal duty of care dedicated exclusively to your financial wellbeing.</p>
-              </div>
-
-              {/* Fiduciary Oath Banner */}
-              <div className="finance-oath-card">
-                <div className="oath-icon-badge">🛡️</div>
-                <div className="oath-body">
-                  <h4>The Fiduciary Oath of Loyalty & Care</h4>
-                  <p>
-                    Every advisory mandate is bound by the fiduciary standard: transparent fees, zero undisclosed kickbacks, and custom-tailored capital preservation architectures.
-                  </p>
-                </div>
-              </div>
-
-              {/* Strategic Pillars Grid */}
-              <div className="finance-pillars-grid">
-                {services.map((pillar, i) => {
-                  const mandates = ["Capital Preservation & Tax Shielding", "Risk Mitigation & Liquidity Governance", "Intergenerational Succession & Trust Setup"];
-                  return (
-                    <div key={i} className="finance-pillar-card">
-                      <span className="pillar-mandate">Pillar 0{i + 1}</span>
-                      <h3 className="pillar-title">{pillar.name}</h3>
-                      <p className="pillar-desc">{pillar.description}</p>
-                      <div className="pillar-metrics">
-                        <div className="metric-item">
-                          <strong>Mandate Focus:</strong>
-                          <span>{mandates[i % mandates.length]}</span>
-                        </div>
-                        <div className="metric-item">
-                          <strong>Standard:</strong>
-                          <span>Quarterly Fiduciary Review</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {industry === "retail" && (
-            <div className="industry-box retail-box">
-              <div className="tpl-section-header">
-                <span className="tpl-section-badge">📦 Inspected Goods & In-Store Inventory</span>
-                <h2>Curated Showcase & Trade Counter</h2>
-                <p>Hand-selected inventory, transparent origin tracking, and dependable local service.</p>
-              </div>
-
-              <div className="retail-catalog-grid">
-                {services.map((item, i) => (
-                  <div key={i} className="retail-item-card">
-                    <div className="retail-stock-row">
-                      <span className="stock-tag in-stock">● In Stock & Ready</span>
-                      <span className="origin-tag">Hand Inspected</span>
-                    </div>
-                    <h3 className="retail-item-name">{item.name}</h3>
-                    <p className="retail-item-desc">{item.description}</p>
-                    <div className="retail-card-footer">
-                      <span className="pickup-time">📍 Available at {location}</span>
-                      <button type="button" className="retail-inquire-btn" onClick={onContactClick}>Check Details &rarr;</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {industry === "general" && (
-            <div className="industry-box general-box">
-              <div className="tpl-section-header">
-                <span className="tpl-section-badge">★ Professional Excellence</span>
-                <h2>Specialized Trade Capabilities</h2>
-                <p>Dependable, verified craft standards delivered with client-first dedication across {location}.</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Services Section */}
+      {/* Services Section: only when the owner listed offerings */}
+      {services.length > 0 && (
       <section className="tpl-section tpl-services-section" id="services">
         <div className="tpl-container">
           <div className="tpl-section-header">
-            <span className="tpl-section-badge">Capabilities & Offerings</span>
-            <h2>Our Core Services</h2>
-            <p>Designed with meticulous attention to detail and personalized care for every customer.</p>
+            <span className="tpl-section-badge">What we offer</span>
+            <h2>Our Services</h2>
           </div>
 
           <div className="tpl-services-grid">
@@ -1660,14 +1395,15 @@ function renderTemplateSkin(props) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Features / Why Choose Us */}
       {features && features.length > 0 && (
         <section className="tpl-section tpl-features-section" id="features">
           <div className="tpl-container">
             <div className="tpl-section-header">
-              <span className="tpl-section-badge">Why Choose Us</span>
-              <h2>Built for Excellence</h2>
+              <span className="tpl-section-badge">Highlights</span>
+              <h2>Why Choose Us</h2>
             </div>
 
             <div className="tpl-features-grid">
@@ -1745,7 +1481,7 @@ function renderTemplateSkin(props) {
         <div className="tpl-container">
           <div className="tpl-cta-box">
             <h2>Visit & Connect with {businessName}</h2>
-            <p>We are happily serving customers across {location}. Check our full schedule and details below:</p>
+            {location && <p>Find us in {location}.</p>}
 
             <div className="tpl-contact-details-grid">
               <div
@@ -1766,6 +1502,7 @@ function renderTemplateSkin(props) {
                 {isEditing && <span className="inline-pen-badge">✎</span>}
               </div>
 
+              {hours && (
               <div
                 className={`tpl-contact-detail-item ${isEditing ? "editable-inline-block" : ""}`}
                 onClick={isEditing ? () => onFocusField("contact", "edit-hours") : undefined}
@@ -1783,6 +1520,7 @@ function renderTemplateSkin(props) {
                 </div>
                 {isEditing && <span className="inline-pen-badge">✎</span>}
               </div>
+              )}
 
               <div
                 className={`tpl-contact-detail-item ${isEditing ? "editable-inline-block" : ""}`}

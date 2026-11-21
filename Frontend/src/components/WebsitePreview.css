@@ -12,10 +12,11 @@
   box-sizing: border-box;
 }
 
+/* Full width: content spans the screen with fluid side padding */
 .tpl-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 32px;
+  width: 100%;
+  margin: 0;
+  padding: 0 clamp(20px, 5vw, 96px);
   box-sizing: border-box;
 }
 
@@ -33,7 +34,7 @@
   width: 100%;
   max-width: 100%;
   margin: 0;
-  padding: 0 40px;
+  padding: 0 clamp(20px, 5vw, 96px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -462,8 +463,199 @@
    7 SPECIFIC TEMPLATE SKINS
 ============================================================================== */
 
+/* ==============================================================================
+   MOTION & POLISH (shared by every template)
+============================================================================== */
+.tpl-service-card,
+.tpl-feature-card,
+.tpl-faq-card,
+.tpl-contact-detail-item,
+.ribbon-card {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.tpl-service-card:hover,
+.tpl-feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 45px -22px rgba(0, 0, 0, 0.35);
+}
+
+.tpl-faq-card:hover {
+  transform: translateX(4px);
+}
+
+.tpl-btn-primary,
+.tpl-btn-secondary,
+.tpl-nav-cta {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+
+.tpl-btn-primary:hover,
+.tpl-nav-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.tpl-btn-secondary:hover {
+  transform: translateY(-2px);
+}
+
+.tpl-nav-links a:not(.tpl-nav-cta) {
+  position: relative;
+}
+
+.tpl-nav-links a:not(.tpl-nav-cta)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tpl-nav-links a:not(.tpl-nav-cta):hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tpl-eyebrow-pill,
+  .hero-headline-wrap,
+  .hero-subtext-wrap,
+  .tpl-hero-actions,
+  .tpl-info-ribbon {
+    animation: tplRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero-headline-wrap {
+    animation-delay: 0.08s;
+  }
+
+  .hero-subtext-wrap {
+    animation-delay: 0.16s;
+  }
+
+  .tpl-hero-actions {
+    animation-delay: 0.24s;
+  }
+
+  .tpl-info-ribbon {
+    animation-delay: 0.32s;
+  }
+
+  /* Sections and cards rise in as they scroll into view */
+  @supports (animation-timeline: view()) {
+    .tpl-section .tpl-section-header,
+    .tpl-about-card,
+    .tpl-service-card,
+    .tpl-feature-card,
+    .tpl-faq-card,
+    .tpl-cta-box {
+      animation: tplRise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+  }
+}
+
+/* Uses `translate` (not `transform`) so it composes with the hover lift */
+@keyframes tplRise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* Accent effects: each skin sets --tpl-accent */
+.tpl-hero-section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.tpl-hero-section::before {
+  content: "";
+  position: absolute;
+  inset: -35% -15% auto;
+  z-index: -1;
+  height: 130%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 48% at 28% 32%, color-mix(in srgb, var(--tpl-accent, #6366f1) 22%, transparent), transparent 70%),
+    radial-gradient(32% 42% at 76% 22%, color-mix(in srgb, var(--tpl-accent, #6366f1) 14%, transparent), transparent 70%);
+}
+
+.hero-headline-wrap::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 4px;
+  margin: 18px auto 0;
+  border-radius: 4px;
+  background: var(--tpl-accent, #6366f1);
+}
+
+.tpl-service-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.tpl-service-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--tpl-accent, #6366f1);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tpl-service-card:hover::before {
+  transform: scaleX(1);
+}
+
+.tpl-feature-card:hover,
+.tpl-faq-card:hover {
+  border-color: color-mix(in srgb, var(--tpl-accent, #6366f1) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tpl-hero-section::before {
+    animation: tplGlow 16s ease-in-out infinite alternate;
+  }
+
+  .hero-headline-wrap::after {
+    animation: tplDraw 1s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes tplGlow {
+  to {
+    transform: translate3d(5%, 6%, 0) scale(1.1);
+  }
+}
+
+@keyframes tplDraw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* 1. MODERN DARK (Neon Cyber / Dark Luxe) */
 .tpl-modern-dark {
+  --tpl-accent: #6366f1;
   background: #090b10;
   color: #f0f4f8;
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -577,6 +769,7 @@
 
 /* 2. MINIMAL CLEAN (Minimalist Studio / Swiss Editorial) */
 .tpl-minimal-clean {
+  --tpl-accent: #10b981;
   background: #fbfbfd;
   color: #18181b;
   font-family: 'Inter', -apple-system, sans-serif;
@@ -695,6 +888,7 @@
 
 /* 3. VIBRANT GRADIENT (Aurora Vibrant) */
 .tpl-vibrant-gradient {
+  --tpl-accent: #ec4899;
   background: #0b0d17;
   color: #f9fafb;
   font-family: 'Outfit', sans-serif;
@@ -805,6 +999,7 @@
 
 /* 4. CORPORATE PRO (Enterprise Executive / Navy Authority) */
 .tpl-corporate-pro {
+  --tpl-accent: #d97706;
   background: #f8fafc;
   color: #1e293b;
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -928,6 +1123,7 @@
 
 /* 5. WARM ARTISAN (Sunset Bistro / Warm Artisan Cafe) */
 .tpl-warm-artisan {
+  --tpl-accent: #c2410c;
   background: #fdfbf7;
   color: #292524;
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -1069,6 +1265,7 @@
 
 /* 6. EMERALD WELLNESS (Health, Spa & Medical Sanctuary) */
 .tpl-emerald-wellness {
+  --tpl-accent: #059669;
   background: #f2fbf5;
   color: #1e293b;
   font-family: 'Plus Jakarta Sans', sans-serif;
@@ -1200,6 +1397,7 @@
 
 /* 7. TECH BOLD (Cyber High-Impact / Dev Hub) */
 .tpl-tech-bold {
+  --tpl-accent: #84cc16;
   background: #050505;
   color: #f3f4f6;
   font-family: 'Space Grotesk', sans-serif;
@@ -1337,6 +1535,507 @@
   border-color: #222;
   color: #9ca3af;
   font-family: monospace;
+}
+
+/* 8. ROSE ATELIER (Beauty, Salon & Boutique) */
+.tpl-rose-atelier {
+  --tpl-accent: #9d174d;
+  background: #fdf6f4;
+  color: #3b1d2a;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-rose-atelier .tpl-nav {
+  background: rgba(253, 246, 244, 0.95);
+  border-bottom: 1px solid #f3d9d6;
+}
+
+.tpl-rose-atelier .tpl-brand-name {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3b1d2a;
+  font-size: 1.5rem;
+}
+
+.tpl-rose-atelier .tpl-brand-badge {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+.tpl-rose-atelier .tpl-nav-links a {
+  color: #8a6b74;
+}
+
+.tpl-rose-atelier .tpl-nav-cta {
+  background: #9d174d;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-rose-atelier .tpl-eyebrow-pill {
+  background: #fce7f3;
+  border: 1px solid #f3d9d6;
+  color: #9d174d;
+}
+
+.tpl-rose-atelier .tpl-hero-headline {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3b1d2a;
+}
+
+.tpl-rose-atelier .tpl-hero-subtext {
+  color: #8a6b74;
+}
+
+.tpl-rose-atelier .tpl-btn-primary {
+  background: #9d174d;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(157, 23, 77, 0.22);
+}
+
+.tpl-rose-atelier .tpl-btn-secondary {
+  border: 1px solid #f3d9d6;
+  color: #3b1d2a;
+  border-radius: 999px;
+}
+
+.tpl-rose-atelier .tpl-info-ribbon {
+  background: #ffffff;
+  border: 1px solid #f3d9d6;
+  border-radius: 22px;
+}
+
+.tpl-rose-atelier .tpl-about-card {
+  background: #fbe9e7;
+  border: 1px solid #f3d9d6;
+  border-radius: 22px;
+}
+
+.tpl-rose-atelier .tpl-about-header h2,
+.tpl-rose-atelier .tpl-section-header h2,
+.tpl-rose-atelier .tpl-service-card h3,
+.tpl-rose-atelier .tpl-cta-box h2 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3b1d2a;
+}
+
+.tpl-rose-atelier .tpl-section-badge,
+.tpl-rose-atelier .service-number {
+  color: #9d174d;
+}
+
+.tpl-rose-atelier .tpl-service-card,
+.tpl-rose-atelier .tpl-feature-card,
+.tpl-rose-atelier .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #f3d9d6;
+  border-radius: 22px;
+}
+
+.tpl-rose-atelier .feature-check-icon {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+.tpl-rose-atelier .tpl-cta-box {
+  background: #fce7f3;
+  border: 1px solid #f3d9d6;
+  border-radius: 22px;
+}
+
+.tpl-rose-atelier .tpl-footer {
+  border-color: #f3d9d6;
+  color: #8a6b74;
+}
+
+.tpl-rose-atelier .tpl-hero-headline,
+.tpl-rose-atelier .tpl-eyebrow-pill {
+  font-style: italic;
+}
+
+/* 9. COASTAL BREEZE (Travel & Hospitality) */
+.tpl-coastal-breeze {
+  --tpl-accent: #0e7490;
+  background: #f4fbfc;
+  color: #0c3141;
+  font-family: 'Outfit', sans-serif;
+}
+
+.tpl-coastal-breeze .tpl-nav {
+  background: rgba(244, 251, 252, 0.95);
+  border-bottom: 1px solid #cfe8ec;
+}
+
+.tpl-coastal-breeze .tpl-brand-name {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #0c3141;
+  font-size: 1.5rem;
+}
+
+.tpl-coastal-breeze .tpl-brand-badge {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+.tpl-coastal-breeze .tpl-nav-links a {
+  color: #557785;
+}
+
+.tpl-coastal-breeze .tpl-nav-cta {
+  background: #0e7490;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-coastal-breeze .tpl-eyebrow-pill {
+  background: #cffafe;
+  border: 1px solid #cfe8ec;
+  color: #0e7490;
+}
+
+.tpl-coastal-breeze .tpl-hero-headline {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #0c3141;
+}
+
+.tpl-coastal-breeze .tpl-hero-subtext {
+  color: #557785;
+}
+
+.tpl-coastal-breeze .tpl-btn-primary {
+  background: #0e7490;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(14, 116, 144, 0.25);
+}
+
+.tpl-coastal-breeze .tpl-btn-secondary {
+  border: 1px solid #cfe8ec;
+  color: #0c3141;
+  border-radius: 999px;
+}
+
+.tpl-coastal-breeze .tpl-info-ribbon {
+  background: #ffffff;
+  border: 1px solid #cfe8ec;
+  border-radius: 24px;
+}
+
+.tpl-coastal-breeze .tpl-about-card {
+  background: #e0f2f4;
+  border: 1px solid #cfe8ec;
+  border-radius: 24px;
+}
+
+.tpl-coastal-breeze .tpl-about-header h2,
+.tpl-coastal-breeze .tpl-section-header h2,
+.tpl-coastal-breeze .tpl-service-card h3,
+.tpl-coastal-breeze .tpl-cta-box h2 {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #0c3141;
+}
+
+.tpl-coastal-breeze .tpl-section-badge,
+.tpl-coastal-breeze .service-number {
+  color: #0e7490;
+}
+
+.tpl-coastal-breeze .tpl-service-card,
+.tpl-coastal-breeze .tpl-feature-card,
+.tpl-coastal-breeze .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #cfe8ec;
+  border-radius: 24px;
+}
+
+.tpl-coastal-breeze .feature-check-icon {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+.tpl-coastal-breeze .tpl-cta-box {
+  background: #cffafe;
+  border: 1px solid #cfe8ec;
+  border-radius: 24px;
+}
+
+.tpl-coastal-breeze .tpl-footer {
+  border-color: #cfe8ec;
+  color: #557785;
+}
+
+.tpl-coastal-breeze .tpl-hero-section {
+  background: linear-gradient(180deg, #e0f2f4 0%, transparent 100%);
+}
+
+/* 10. IRONWORKS (Trades & Construction) */
+.tpl-ironworks {
+  --tpl-accent: #facc15;
+  background: #141414;
+  color: #f5f5f4;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-ironworks .tpl-nav {
+  background: rgba(20, 20, 20, 0.95);
+  border-bottom: 1px solid #2e2e2e;
+}
+
+.tpl-ironworks .tpl-brand-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #f5f5f4;
+  font-size: 1.5rem;
+}
+
+.tpl-ironworks .tpl-brand-badge {
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+}
+
+.tpl-ironworks .tpl-nav-links a {
+  color: #a8a29e;
+}
+
+.tpl-ironworks .tpl-nav-cta {
+  background: #facc15;
+  color: #141414 !important;
+  border-radius: 4px;
+  padding: 6px 18px;
+}
+
+.tpl-ironworks .tpl-eyebrow-pill {
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid #2e2e2e;
+  color: #facc15;
+}
+
+.tpl-ironworks .tpl-hero-headline {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #f5f5f4;
+}
+
+.tpl-ironworks .tpl-hero-subtext {
+  color: #a8a29e;
+}
+
+.tpl-ironworks .tpl-btn-primary {
+  background: #facc15;
+  color: #141414;
+  border-radius: 4px;
+  box-shadow: 0 8px 25px rgba(250, 204, 21, 0.2);
+}
+
+.tpl-ironworks .tpl-btn-secondary {
+  border: 1px solid #2e2e2e;
+  color: #f5f5f4;
+  border-radius: 4px;
+}
+
+.tpl-ironworks .tpl-info-ribbon {
+  background: #1d1d1d;
+  border: 1px solid #2e2e2e;
+  border-radius: 6px;
+}
+
+.tpl-ironworks .tpl-about-card {
+  background: #232323;
+  border: 1px solid #2e2e2e;
+  border-radius: 6px;
+}
+
+.tpl-ironworks .tpl-about-header h2,
+.tpl-ironworks .tpl-section-header h2,
+.tpl-ironworks .tpl-service-card h3,
+.tpl-ironworks .tpl-cta-box h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #f5f5f4;
+}
+
+.tpl-ironworks .tpl-section-badge,
+.tpl-ironworks .service-number {
+  color: #facc15;
+}
+
+.tpl-ironworks .tpl-service-card,
+.tpl-ironworks .tpl-feature-card,
+.tpl-ironworks .tpl-faq-card {
+  background: #1d1d1d;
+  border: 1px solid #2e2e2e;
+  border-radius: 6px;
+}
+
+.tpl-ironworks .feature-check-icon {
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+}
+
+.tpl-ironworks .tpl-cta-box {
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid #2e2e2e;
+  border-radius: 6px;
+}
+
+.tpl-ironworks .tpl-footer {
+  border-color: #2e2e2e;
+  color: #a8a29e;
+}
+
+.tpl-ironworks .tpl-service-card {
+  border-top: 3px solid #facc15;
+}
+
+.tpl-ironworks .tpl-hero-headline {
+  letter-spacing: -0.01em;
+}
+
+/* 11. BRIGHT ACADEMY (Education & Coaching) */
+.tpl-bright-academy {
+  --tpl-accent: #4338ca;
+  background: #fffdf5;
+  color: #1e1b4b;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.tpl-bright-academy .tpl-nav {
+  background: rgba(255, 253, 245, 0.95);
+  border-bottom: 1px solid #ede9fe;
+}
+
+.tpl-bright-academy .tpl-brand-name {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #1e1b4b;
+  font-size: 1.5rem;
+}
+
+.tpl-bright-academy .tpl-brand-badge {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.tpl-bright-academy .tpl-nav-links a {
+  color: #5b5880;
+}
+
+.tpl-bright-academy .tpl-nav-cta {
+  background: #4338ca;
+  color: #ffffff !important;
+  border-radius: 14px;
+  padding: 6px 18px;
+}
+
+.tpl-bright-academy .tpl-eyebrow-pill {
+  background: #e0e7ff;
+  border: 1px solid #ede9fe;
+  color: #4338ca;
+}
+
+.tpl-bright-academy .tpl-hero-headline {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #1e1b4b;
+}
+
+.tpl-bright-academy .tpl-hero-subtext {
+  color: #5b5880;
+}
+
+.tpl-bright-academy .tpl-btn-primary {
+  background: #4338ca;
+  color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(67, 56, 202, 0.25);
+}
+
+.tpl-bright-academy .tpl-btn-secondary {
+  border: 1px solid #ede9fe;
+  color: #1e1b4b;
+  border-radius: 14px;
+}
+
+.tpl-bright-academy .tpl-info-ribbon {
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  border-radius: 20px;
+}
+
+.tpl-bright-academy .tpl-about-card {
+  background: #fef3c7;
+  border: 1px solid #ede9fe;
+  border-radius: 20px;
+}
+
+.tpl-bright-academy .tpl-about-header h2,
+.tpl-bright-academy .tpl-section-header h2,
+.tpl-bright-academy .tpl-service-card h3,
+.tpl-bright-academy .tpl-cta-box h2 {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #1e1b4b;
+}
+
+.tpl-bright-academy .tpl-section-badge,
+.tpl-bright-academy .service-number {
+  color: #4338ca;
+}
+
+.tpl-bright-academy .tpl-service-card,
+.tpl-bright-academy .tpl-feature-card,
+.tpl-bright-academy .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #ede9fe;
+  border-radius: 20px;
+}
+
+.tpl-bright-academy .feature-check-icon {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.tpl-bright-academy .tpl-cta-box {
+  background: #e0e7ff;
+  border: 1px solid #ede9fe;
+  border-radius: 20px;
+}
+
+.tpl-bright-academy .tpl-footer {
+  border-color: #ede9fe;
+  color: #5b5880;
+}
+
+.tpl-bright-academy .tpl-service-card:nth-child(3n + 1) {
+  background: #fef3c7;
+}
+
+.tpl-bright-academy .tpl-service-card:nth-child(3n + 2) {
+  background: #e0e7ff;
+}
+
+.tpl-bright-academy .tpl-service-card:nth-child(3n) {
+  background: #dcfce7;
 }
 
 /* ----------------------------------------------------
@@ -2134,426 +2833,4 @@
     gap: 8px;
     font-size: 12.5px;
   }
-}
-
-/* ==============================================================================
-   INDUSTRY-SPECIFIC MODULES (Café, Salon, Financial Consultant, Retail)
-============================================================================== */
-.tpl-industry-section {
-  padding: 60px 0;
-  position: relative;
-}
-
-.industry-box {
-  border-radius: 24px;
-  padding: 40px;
-  position: relative;
-  overflow: hidden;
-}
-
-/* 1. CAFE & BISTRO MODULE */
-.cafe-box {
-  background: linear-gradient(145deg, rgba(224, 86, 56, 0.08), rgba(229, 169, 59, 0.06));
-  border: 1px solid rgba(224, 86, 56, 0.2);
-}
-
-.cafe-schedule-ribbon {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(224, 86, 56, 0.25);
-  border-radius: 16px;
-  padding: 16px 20px;
-  margin-bottom: 36px;
-}
-
-.cafe-ticker-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.cafe-ticker-item .ticker-icon {
-  font-size: 24px;
-}
-
-.cafe-ticker-item strong {
-  display: block;
-  font-size: 13px;
-  color: #e5a93b;
-  letter-spacing: 0.02em;
-}
-
-.cafe-ticker-item span {
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-.cafe-menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-.cafe-menu-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(224, 86, 56, 0.15);
-  border-radius: 18px;
-  padding: 24px;
-  transition: transform 0.25s ease, border-color 0.25s ease;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.cafe-menu-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(224, 86, 56, 0.4);
-}
-
-.cafe-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.cafe-item-name {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0;
-  color: inherit;
-}
-
-.cafe-badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(229, 169, 59, 0.15);
-  color: #e5a93b;
-  border: 1px solid rgba(229, 169, 59, 0.3);
-  white-space: nowrap;
-}
-
-.cafe-item-desc {
-  font-size: 0.95rem;
-  opacity: 0.82;
-  line-height: 1.5;
-  margin-bottom: 16px;
-  flex-grow: 1;
-}
-
-.cafe-card-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 14px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.1);
-  font-size: 12px;
-}
-
-.cafe-flavor-note {
-  font-style: italic;
-  opacity: 0.75;
-}
-
-.cafe-price-tag {
-  font-weight: 700;
-  color: #e05638;
-}
-
-/* 2. SALON & WELLNESS MODULE */
-.salon-box {
-  background: linear-gradient(145deg, rgba(5, 150, 105, 0.08), rgba(16, 185, 129, 0.05));
-  border: 1px solid rgba(5, 150, 105, 0.25);
-}
-
-.salon-sanctuary-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  justify-content: center;
-  margin-bottom: 32px;
-}
-
-.sanctuary-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(5, 150, 105, 0.12);
-  border: 1px solid rgba(5, 150, 105, 0.25);
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #34d399;
-}
-
-.salon-rituals-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 20px;
-}
-
-.salon-ritual-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(16, 185, 129, 0.18);
-  border-radius: 20px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: transform 0.25s ease, border-color 0.25s ease;
-}
-
-.salon-ritual-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(16, 185, 129, 0.45);
-}
-
-.salon-card-badge-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.duration-pill {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-}
-
-.purity-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  opacity: 0.85;
-}
-
-.salon-ritual-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  margin: 0 0 10px;
-}
-
-.salon-ritual-desc {
-  font-size: 0.95rem;
-  opacity: 0.82;
-  line-height: 1.55;
-  margin-bottom: 16px;
-}
-
-.salon-card-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.1);
-}
-
-.ritual-sensory {
-  font-size: 12px;
-  opacity: 0.7;
-}
-
-.salon-inquire-link {
-  background: transparent;
-  border: none;
-  color: #34d399;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  transition: color 0.2s;
-}
-
-.salon-inquire-link:hover {
-  color: #6ee7b7;
-  text-decoration: underline;
-}
-
-/* 3. FINANCE & CONSULTANT MODULE */
-.finance-box {
-  background: linear-gradient(145deg, rgba(15, 43, 72, 0.2), rgba(217, 119, 6, 0.05));
-  border: 1px solid rgba(217, 119, 6, 0.25);
-}
-
-.finance-oath-card {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(217, 119, 6, 0.3);
-  border-left: 4px solid #d97706;
-  border-radius: 16px;
-  padding: 20px 24px;
-  margin-bottom: 36px;
-}
-
-.oath-icon-badge {
-  font-size: 32px;
-  flex-shrink: 0;
-}
-
-.oath-body h4 {
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  color: #fbbf24;
-}
-
-.oath-body p {
-  font-size: 0.9rem;
-  opacity: 0.85;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.finance-pillars-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 20px;
-}
-
-.finance-pillar-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(217, 119, 6, 0.2);
-  border-radius: 18px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.pillar-mandate {
-  display: inline-block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #d97706;
-  margin-bottom: 8px;
-}
-
-.pillar-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 10px;
-}
-
-.pillar-desc {
-  font-size: 0.92rem;
-  opacity: 0.82;
-  line-height: 1.5;
-  margin-bottom: 18px;
-}
-
-.pillar-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 12px;
-}
-
-.metric-item {
-  display: flex;
-  justify-content: space-between;
-}
-
-.metric-item strong {
-  opacity: 0.7;
-}
-
-.metric-item span {
-  font-weight: 600;
-  color: #fbbf24;
-}
-
-/* 4. RETAIL & SHOP MODULE */
-.retail-box {
-  background: linear-gradient(145deg, rgba(99, 102, 241, 0.08), rgba(6, 182, 212, 0.05));
-  border: 1px solid rgba(99, 102, 241, 0.25);
-}
-
-.retail-catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 20px;
-}
-
-.retail-item-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 18px;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: transform 0.25s ease;
-}
-
-.retail-item-card:hover {
-  transform: translateY(-4px);
-}
-
-.retail-stock-row {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.stock-tag {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
-}
-
-.origin-tag {
-  font-size: 11px;
-  opacity: 0.75;
-}
-
-.retail-item-name {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
-
-.retail-item-desc {
-  font-size: 0.92rem;
-  opacity: 0.82;
-  line-height: 1.5;
-  margin-bottom: 16px;
-}
-
-.retail-card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.1);
-  font-size: 12px;
-}
-
-.retail-inquire-btn {
-  background: transparent;
-  border: none;
-  color: #818cf8;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
 }

@@ -1,4 +1,5 @@
 import html
+import re
 from typing import Dict, Any, List
 
 
@@ -87,6 +88,54 @@ AVAILABLE_TEMPLATES = [
         "palette": ["#050505", "#111111", "#84cc16", "#a855f7", "#e5e7eb"],
         "icon": "🔥",
     },
+    {
+        "id": "rose-atelier",
+        "name": "Rose Atelier",
+        "category": "Beauty & Boutique",
+        "description": "Blush, cream and deep plum with elegant serif headlines. Made for salons, beauty studios, boutiques, florists and bridal stores.",
+        "badge": "Elegant",
+        "accent": "#9d174d",
+        "accent_secondary": "#f9a8d4",
+        "bg_type": "warm",
+        "palette": ["#fdf6f4", "#fbe9e7", "#9d174d", "#f9a8d4", "#3b1d2a"],
+        "icon": "🌸",
+    },
+    {
+        "id": "coastal-breeze",
+        "name": "Coastal Breeze",
+        "category": "Travel & Hospitality",
+        "description": "Sea teal, sand and bright white with soft rounded shapes. Ideal for hotels, homestays, travel agents, tour operators and beach cafés.",
+        "badge": "Fresh",
+        "accent": "#0e7490",
+        "accent_secondary": "#67e8f9",
+        "bg_type": "light",
+        "palette": ["#f4fbfc", "#e0f2f4", "#0e7490", "#67e8f9", "#0c3141"],
+        "icon": "🌊",
+    },
+    {
+        "id": "ironworks",
+        "name": "Ironworks",
+        "category": "Trades & Construction",
+        "description": "Charcoal and safety yellow with bold condensed headings. Built for contractors, plumbers, electricians, mechanics and repair shops.",
+        "badge": "Rugged",
+        "accent": "#facc15",
+        "accent_secondary": "#f97316",
+        "bg_type": "dark",
+        "palette": ["#141414", "#232323", "#facc15", "#f97316", "#f5f5f4"],
+        "icon": "🔧",
+    },
+    {
+        "id": "bright-academy",
+        "name": "Bright Academy",
+        "category": "Education & Coaching",
+        "description": "Sunflower, indigo and mint with friendly rounded cards. Great for tutors, coaching classes, schools, daycares and training centres.",
+        "badge": "Friendly",
+        "accent": "#4338ca",
+        "accent_secondary": "#facc15",
+        "bg_type": "light",
+        "palette": ["#fffdf5", "#fef3c7", "#4338ca", "#facc15", "#1e1b4b"],
+        "icon": "🎓",
+    },
 ]
 
 
@@ -170,6 +219,96 @@ def generate_faqs_cards(faqs: List[Dict[str, str]]) -> str:
 SHARED_SMOOTH_SCROLL_CSS = """
     html {
       scroll-behavior: smooth;
+    }
+
+    /* Full-width layout: content spans the screen with fluid side padding */
+    .container {
+      max-width: none !important;
+      width: 100%;
+      padding-left: clamp(20px, 5vw, 96px) !important;
+      padding-right: clamp(20px, 5vw, 96px) !important;
+    }
+
+    /* Accent glow behind the hero and an accent sweep on service cards */
+    .hero {
+      position: relative;
+      isolation: isolate;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: -20% -10% auto;
+      z-index: -1;
+      height: 120%;
+      pointer-events: none;
+      background:
+        radial-gradient(38% 48% at 28% 32%, color-mix(in srgb, var(--ms-accent, #6366f1) 22%, transparent), transparent 70%),
+        radial-gradient(32% 42% at 76% 22%, color-mix(in srgb, var(--ms-accent, #6366f1) 14%, transparent), transparent 70%);
+    }
+    .service-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .service-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--ms-accent, #6366f1);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .service-card:hover::after {
+      transform: scaleX(1);
+    }
+    body {
+      overflow-x: hidden;
+    }
+
+    /* Interaction polish */
+    .service-card, .feature-item, .faq-item {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .service-card:hover, .feature-item:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 22px 45px -22px rgba(0, 0, 0, 0.35);
+    }
+    .faq-item:hover {
+      transform: translateX(4px);
+    }
+    a[href^="#"], button {
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Motion (skipped for visitors who prefer reduced motion) */
+    @media (prefers-reduced-motion: no-preference) {
+      .ms-js .ms-reveal {
+        opacity: 0;
+        translate: 0 28px;
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), translate 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        transition-delay: var(--ms-delay, 0ms);
+      }
+      .ms-js .ms-reveal.ms-in {
+        opacity: 1;
+        translate: none;
+      }
+      .hero::before {
+        animation: msGlow 16s ease-in-out infinite alternate;
+      }
+      @keyframes msGlow {
+        to { transform: translate3d(5%, 6%, 0) scale(1.1); }
+      }
+      .hero h1, .hero-section h1 {
+        animation: msRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .hero p, .hero-section p {
+        animation: msRise 0.9s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes msRise {
+        from { opacity: 0; translate: 0 26px; }
+        to { opacity: 1; translate: none; }
+      }
     }
     .highlight-pulse {
       animation: staticPulse 1.8s ease-in-out !important;
@@ -324,7 +463,34 @@ SHARED_SMOOTH_SCROLL_CSS = """
 def get_universal_script() -> str:
     return """
   <script>
+    document.documentElement.classList.add('ms-js');
     document.addEventListener('DOMContentLoaded', function() {
+      // 0. Reveal sections and cards as they scroll into view (staggered within each group)
+      var revealTargets = document.querySelectorAll(
+        'section, .service-card, .feature-item, .faq-item, .info-ribbon, .warm-ribbon, .story-box, .story-section, .about-box, .about-card'
+      );
+      revealTargets.forEach(function(el) {
+        el.classList.add('ms-reveal');
+        var siblings = el.parentElement ? Array.prototype.filter.call(el.parentElement.children, function(c) {
+          return c.classList && c.classList.contains('ms-reveal');
+        }) : [];
+        var index = siblings.indexOf(el);
+        el.style.setProperty('--ms-delay', Math.min(Math.max(index, 0), 6) * 90 + 'ms');
+      });
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('ms-in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        revealTargets.forEach(function(el) { io.observe(el); });
+      } else {
+        revealTargets.forEach(function(el) { el.classList.add('ms-in'); });
+      }
+
       // 1. In-page smooth scroll & visual pulse for all static anchor buttons
       document.querySelectorAll('a[href^="#"], button[data-target]').forEach(function(el) {
         el.addEventListener('click', function(e) {
@@ -389,7 +555,7 @@ def build_modern_dark(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     b_name = escape(b_data.get("business_name") or "Your Brand")
     category = escape(b_data.get("category") or "Services")
     location = escape(b_data.get("location") or "Regional Hub")
-    hours = escape(b_data.get("hours") or "Standard Hours")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Next-Gen {category}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -714,7 +880,7 @@ def build_modern_dark(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     </header>
 
     <section class="hero">
-      <div class="pill-tag">&#9670; Verified Business &#9670;</div>
+      <div class="pill-tag">{category}</div>
       <h1>{hero_title}</h1>
       <p>{hero_desc}</p>
       <a href="{contact_link}" class="btn-cta">{cta} &rarr;</a>
@@ -740,9 +906,8 @@ def build_modern_dark(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
       <p>{about}</p>
     </div>
 
-    <section id="services">
+    <section data-ms-services id="services">
       <h2 class="section-title">Our Solutions & Services</h2>
-      <p class="section-subtitle">Tailored specifically to deliver quality, convenience, and peace of mind.</p>
       <div class="services-grid">
         {services_html}
       </div>
@@ -780,7 +945,7 @@ def build_minimal_clean(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     b_name = escape(b_data.get("business_name") or "Studio")
     category = escape(b_data.get("category") or "Consultancy")
     location = escape(b_data.get("location") or "Metropolitan Hub")
-    hours = escape(b_data.get("hours") or "By Appointment")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Pure, Intentional {category}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -984,7 +1149,7 @@ def build_minimal_clean(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     </header>
 
     <section class="hero">
-      <span class="eyebrow">&#9679; Established Profile</span>
+      <span class="eyebrow">{category}</span>
       <h1>{hero_title}</h1>
       <p>{hero_desc}</p>
       <a href="{contact_link}" class="hero-btn">{cta} &rarr;</a>
@@ -1010,7 +1175,7 @@ def build_minimal_clean(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
       <p>{about}</p>
     </div>
 
-    <section class="services-section">
+    <section data-ms-services class="services-section">
       <h2 class="sec-head">Selected Offerings</h2>
       <div class="services-grid">
         {services_html}
@@ -1056,7 +1221,7 @@ def build_vibrant_gradient(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     b_name = escape(b_data.get("business_name") or "Creative Co")
     category = escape(b_data.get("category") or "Creative Agency")
     location = escape(b_data.get("location") or "Everywhere")
-    hours = escape(b_data.get("hours") or "Open Always")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Supercharge Your {category}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -1284,7 +1449,7 @@ def build_vibrant_gradient(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     </header>
 
     <section class="hero">
-      <div class="sparkle-tag">✨ Transformative Experience</div>
+      <div class="sparkle-tag">{category}</div>
       <h1>{hero_title}</h1>
       <p>{hero_desc}</p>
       <a href="{contact_link}" class="btn-aurora">{cta}</a>
@@ -1310,7 +1475,7 @@ def build_vibrant_gradient(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
       <p>{about}</p>
     </div>
 
-    <section>
+    <section data-ms-services>
       <h2 style="font-size: 2.2rem; text-align: center; font-weight: 800;">Featured Services</h2>
       <div class="services-grid">
         {services_html}
@@ -1356,7 +1521,7 @@ def build_corporate_pro(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     b_name = escape(b_data.get("business_name") or "Enterprise Solutions")
     category = escape(b_data.get("category") or "Financial & Legal Services")
     location = escape(b_data.get("location") or "Corporate Headquarters")
-    hours = escape(b_data.get("hours") or "Monday - Friday: 9am - 6pm")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Institutional Leadership in {category}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -1582,7 +1747,7 @@ def build_corporate_pro(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
 <body>
   <div class="top-bar">
     <div class="container top-bar-inner">
-      <span>Serving {location} with Proven Reliability</span>
+      <span>Based in {location}</span>
       <span>{hours}</span>
     </div>
   </div>
@@ -1597,7 +1762,7 @@ def build_corporate_pro(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
   <section class="hero">
     <div class="container">
       <div class="hero-content">
-        <span class="hero-tag">Executive Trust & Authority</span>
+        <span class="hero-tag">{category}</span>
         <h1>{hero_title}</h1>
         <p>{hero_desc}</p>
         <a href="{contact_link}" class="hero-cta">{cta} &rarr;</a>
@@ -1629,10 +1794,9 @@ def build_corporate_pro(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     </div>
   </section>
 
-  <section class="services-sec">
+  <section data-ms-services class="services-sec">
     <div class="container">
       <h2 class="sec-title">Core Competencies & Services</h2>
-      <p class="sec-desc">Comprehensive client-centered solutions designed for enduring impact.</p>
       <div class="services-grid">
         {services_html}
       </div>
@@ -1645,7 +1809,7 @@ def build_corporate_pro(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     <div class="container">
       <div class="stats-bar" style="background:#ffffff; border:1px solid #cbd5e1; border-top:4px solid var(--navy); border-radius:12px; padding:36px; margin:20px 0;">
         <h3 style="font-family:'Space Grotesk',sans-serif; font-size:1.6rem; color:var(--navy); margin-bottom:12px;">Direct Corporate Contact</h3>
-        <p style="color:var(--text-muted); margin-bottom:24px;">Engage with our leadership team for consultations and institutional services across {location}.</p>
+        <p style="color:var(--text-muted); margin-bottom:24px;">Get in touch or visit us in {location}.</p>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px; margin-bottom:24px;">
           <div><h5 style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">OFFICIAL LOCATION</h5><p style="font-weight:700; font-size:1.05rem;">{location}</p></div>
           <div><h5 style="color:var(--text-muted); font-size:0.8rem; text-transform:uppercase;">OPERATING SCHEDULE</h5><p style="font-weight:700; font-size:1.05rem;">{hours}</p></div>
@@ -1673,7 +1837,7 @@ def build_warm_artisan(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     b_name = escape(b_data.get("business_name") or "The Artisan House")
     category = escape(b_data.get("category") or "Culinary & Crafts")
     location = escape(b_data.get("location") or "Historic District")
-    hours = escape(b_data.get("hours") or "Daily 8am - 9pm")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Handcrafted With Passion — {b_name}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -1874,7 +2038,7 @@ def build_warm_artisan(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     </header>
 
     <section class="hero">
-      <span class="artisan-tag">~ Authentically Prepared & Curated ~</span>
+      <span class="artisan-tag">~ {category} ~</span>
       <h1>{hero_title}</h1>
       <p>{hero_desc}</p>
       <a href="{contact_link}" class="btn-artisan">{cta}</a>
@@ -1900,7 +2064,7 @@ def build_warm_artisan(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
       <p>{about}</p>
     </div>
 
-    <section>
+    <section data-ms-services>
       <h2 style="font-family: 'Playfair Display', serif; font-size: 2.2rem; text-align: center; color: var(--brown);">Our Signature Offerings</h2>
       <div class="services-grid">
         {services_html}
@@ -1936,7 +2100,7 @@ def build_emerald_wellness(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     b_name = escape(b_data.get("business_name") or "Oasis Wellness")
     category = escape(b_data.get("category") or "Health & Wellness")
     location = escape(b_data.get("location") or "Wellness Center")
-    hours = escape(b_data.get("hours") or "Mon - Sat: 8am - 7pm")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Holistic Well-being with {b_name}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -2137,7 +2301,7 @@ def build_emerald_wellness(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     </header>
 
     <section class="hero">
-      <span class="zen-tag">Natural Balance & Care</span>
+      <span class="zen-tag">{category}</span>
       <h1>{hero_title}</h1>
       <p>{hero_desc}</p>
       <a href="{contact_link}" class="btn-emerald">{cta}</a>
@@ -2159,12 +2323,12 @@ def build_emerald_wellness(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     </section>
 
     <div class="about-sec">
-      <h2>Restoring Vitality at {b_name}</h2>
+      <h2>About {b_name}</h2>
       <p>{about}</p>
     </div>
 
-    <section>
-      <h2 style="font-size: 2.2rem; text-align: center; color: var(--emerald-dark); font-weight: 800;">Our Specialized Therapies & Offerings</h2>
+    <section data-ms-services>
+      <h2 style="font-size: 2.2rem; text-align: center; color: var(--emerald-dark); font-weight: 800;">Our Services</h2>
       <div class="services-grid">
         {services_html}
       </div>
@@ -2175,7 +2339,7 @@ def build_emerald_wellness(b_data: Dict[str, Any], content: Dict[str, Any]) -> s
     <section id="contact" style="margin: 70px 0; background: #ffffff; border: 2px solid var(--emerald); border-radius: 24px; padding: 40px; text-align: center; box-shadow: 0 10px 30px rgba(5, 150, 105, 0.08);">
       <span class="zen-tag">SANCTUARY INQUIRIES</span>
       <h2 style="font-size: 2rem; color: var(--emerald-dark); margin-bottom: 16px;">Connect with {b_name}</h2>
-      <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto 24px;">Our practitioners welcome you in {location}. Inquire or visit during our open hours:</p>
+      <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto 24px;">Visit us in {location} or get in touch:</p>
       <div class="wellness-ribbon" style="margin: 20px 0;">
         <div><h5>Sanctuary Location</h5><p>{location}</p></div>
         <div><h5>Appointment Hours</h5><p>{hours}</p></div>
@@ -2200,7 +2364,7 @@ def build_tech_bold(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
     b_name = escape(b_data.get("business_name") or "CyberOps")
     category = escape(b_data.get("category") or "Engineering & Tech")
     location = escape(b_data.get("location") or "Global Node")
-    hours = escape(b_data.get("hours") or "24/7/365 Available")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
     contact = escape(b_data.get("contact") or "")
     hero_title = escape(content.get("hero_title") or f"Ultra-Performance {category}")
     hero_desc = escape(content.get("hero_description") or "")
@@ -2424,7 +2588,7 @@ def build_tech_bold(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
       <p>{about}</p>
     </div>
 
-    <section>
+    <section data-ms-services>
       <h2 style="font-size: 2rem; margin-bottom: 24px; text-transform: uppercase;">Deployed Capabilities</h2>
       <div class="services-grid">
         {services_html}
@@ -2454,8 +2618,219 @@ def build_tech_bold(b_data: Dict[str, Any], content: Dict[str, Any]) -> str:
 
 
 # ==============================================================================
+# 8–11. THEMED TEMPLATES
+# One shared layout, styled by a theme dict. Add a new template by adding a
+# theme below plus an AVAILABLE_TEMPLATES entry and a TEMPLATE_BUILDERS line.
+# ==============================================================================
+THEMES: Dict[str, Dict[str, str]] = {
+    "rose-atelier": {
+        "fonts": "family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Inter:wght@400;500;600",
+        "font_body": "'Inter', sans-serif",
+        "font_display": "'Playfair Display', serif",
+        "bg": "#fdf6f4", "surface": "#ffffff", "surface_alt": "#fbe9e7",
+        "text": "#3b1d2a", "muted": "#8a6b74", "border": "#f3d9d6",
+        "accent": "#9d174d", "accent_hover": "#831843", "accent_soft": "#fce7f3", "on_accent": "#ffffff",
+        "radius": "22px", "btn_radius": "999px", "heading_weight": "700", "heading_case": "none",
+        "about_title": "Our Story", "services_title": "Signature Services",
+        "contact_title": "Book Your Visit",
+        "extra_css": ".hero h1 em, .eyebrow { font-style: italic; }",
+    },
+    "coastal-breeze": {
+        "fonts": "family=Outfit:wght@400;500;600;700;800",
+        "font_body": "'Outfit', sans-serif",
+        "font_display": "'Outfit', sans-serif",
+        "bg": "#f4fbfc", "surface": "#ffffff", "surface_alt": "#e0f2f4",
+        "text": "#0c3141", "muted": "#557785", "border": "#cfe8ec",
+        "accent": "#0e7490", "accent_hover": "#155e75", "accent_soft": "#cffafe", "on_accent": "#ffffff",
+        "radius": "24px", "btn_radius": "999px", "heading_weight": "800", "heading_case": "none",
+        "about_title": "Welcome", "services_title": "What We Offer",
+        "contact_title": "Plan Your Stay",
+        "extra_css": ".hero { background: linear-gradient(180deg, #e0f2f4 0%, transparent 100%); border-radius: 0 0 40px 40px; }",
+    },
+    "ironworks": {
+        "fonts": "family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600",
+        "font_body": "'Inter', sans-serif",
+        "font_display": "'Space Grotesk', sans-serif",
+        "bg": "#141414", "surface": "#1d1d1d", "surface_alt": "#232323",
+        "text": "#f5f5f4", "muted": "#a8a29e", "border": "#2e2e2e",
+        "accent": "#facc15", "accent_hover": "#eab308", "accent_soft": "rgba(250, 204, 21, 0.12)", "on_accent": "#141414",
+        "radius": "6px", "btn_radius": "4px", "heading_weight": "700", "heading_case": "uppercase",
+        "about_title": "Who We Are", "services_title": "Our Services",
+        "contact_title": "Get a Quote",
+        "extra_css": ".hero { border-left: 6px solid var(--accent); padding-left: 28px; } .service-card { border-top: 3px solid var(--accent); }",
+    },
+    "bright-academy": {
+        "fonts": "family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600",
+        "font_body": "'Plus Jakarta Sans', sans-serif",
+        "font_display": "'Outfit', sans-serif",
+        "bg": "#fffdf5", "surface": "#ffffff", "surface_alt": "#fef3c7",
+        "text": "#1e1b4b", "muted": "#5b5880", "border": "#ede9fe",
+        "accent": "#4338ca", "accent_hover": "#3730a3", "accent_soft": "#e0e7ff", "on_accent": "#ffffff",
+        "radius": "20px", "btn_radius": "14px", "heading_weight": "800", "heading_case": "none",
+        "about_title": "About Us", "services_title": "Courses & Programs",
+        "contact_title": "Enrol Today",
+        "extra_css": ".service-card:nth-child(3n+1) { background: #fef3c7; } .service-card:nth-child(3n+2) { background: #e0e7ff; } .service-card:nth-child(3n) { background: #dcfce7; }",
+    },
+}
+
+
+def build_themed(b_data: Dict[str, Any], content: Dict[str, Any], theme_id: str) -> str:
+    t = THEMES[theme_id]
+    b_name = escape(b_data.get("business_name") or "Your Business")
+    category = escape(b_data.get("category") or "Local Business")
+    location = escape(b_data.get("location") or "Your City")
+    hours = escape(b_data.get("hours") or "Contact us for hours")
+    contact = escape(b_data.get("contact") or "")
+    hero_title = escape(content.get("hero_title") or f"Welcome to {b_name}")
+    hero_desc = escape(content.get("hero_description") or "")
+    about = escape(content.get("about") or "")
+    cta = sanitize_cta(content.get("cta"), default="Get in Touch")
+    services_html = generate_services_cards(content.get("services", []), theme_id)
+    features_html = generate_features_cards(content.get("features", []))
+    faqs_html = generate_faqs_cards(content.get("faqs", []))
+
+    features_section = f"""
+    <section class="section">
+      <h2 class="section-title">Why choose us</h2>
+      <div class="features-grid">{features_html}</div>
+    </section>""" if features_html else ""
+
+    faqs_section = f"""
+    <section class="section">
+      <h2 class="section-title">Frequently Asked Questions</h2>
+      <div class="faqs-list">{faqs_html}</div>
+    </section>""" if faqs_html else ""
+
+    ribbon = f"""
+      <div class="info-ribbon">
+        <div><h5>Location</h5><p>{location}</p></div>
+        <div><h5>Hours</h5><p>{hours}</p></div>
+        <div><h5>Contact</h5><p>{contact or "Available on request"}</p></div>
+      </div>"""
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{b_name} — {category}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?{t['fonts']}&display=swap" rel="stylesheet">
+  <style>
+    :root {{
+      --bg: {t['bg']}; --surface: {t['surface']}; --surface-alt: {t['surface_alt']};
+      --text: {t['text']}; --muted: {t['muted']}; --border: {t['border']};
+      --accent: {t['accent']}; --accent-hover: {t['accent_hover']}; --accent-soft: {t['accent_soft']};
+      --on-accent: {t['on_accent']}; --radius: {t['radius']}; --btn-radius: {t['btn_radius']};
+    }}
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{ font-family: {t['font_body']}; background: var(--bg); color: var(--text); line-height: 1.7; }}
+    h1, h2, h3, .brand {{ font-family: {t['font_display']}; font-weight: {t['heading_weight']}; text-transform: {t['heading_case']}; letter-spacing: -0.01em; }}
+    .container {{ max-width: 1120px; margin: 0 auto; padding: 0 24px; }}
+    header {{ display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 26px 0; border-bottom: 1px solid var(--border); }}
+    .brand {{ font-size: 1.6rem; color: var(--text); text-decoration: none; }}
+    .header-badge {{ background: var(--accent-soft); color: var(--accent); font-size: 0.8rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; }}
+    .hero {{ padding: 80px 0 40px; }}
+    .eyebrow {{ display: inline-block; color: var(--accent); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 16px; }}
+    .hero h1 {{ font-size: clamp(2.4rem, 5.5vw, 4rem); line-height: 1.1; margin-bottom: 20px; max-width: 900px; }}
+    .hero p {{ font-size: 1.15rem; color: var(--muted); max-width: 640px; margin-bottom: 32px; }}
+    .hero-actions {{ display: flex; gap: 12px; flex-wrap: wrap; }}
+    .btn-primary {{ display: inline-block; background: var(--accent); color: var(--on-accent); padding: 15px 32px; border-radius: var(--btn-radius); font-weight: 700; text-decoration: none; border: none; cursor: pointer; font-family: inherit; font-size: 1rem; transition: background 0.2s, transform 0.2s; }}
+    .btn-primary:hover {{ background: var(--accent-hover); transform: translateY(-2px); }}
+    .btn-secondary {{ display: inline-block; border: 1px solid var(--border); color: var(--text); padding: 15px 28px; border-radius: var(--btn-radius); font-weight: 600; text-decoration: none; }}
+    .info-ribbon {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin: 48px 0; }}
+    .info-ribbon h5 {{ font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 4px; }}
+    .info-ribbon p {{ font-weight: 600; }}
+    .section {{ margin: 72px 0; }}
+    .section-title {{ font-size: clamp(1.8rem, 3.5vw, 2.4rem); margin-bottom: 28px; }}
+    .story-box {{ background: var(--surface-alt); border-radius: var(--radius); padding: 52px 44px; }}
+    .story-box h2 {{ font-size: 2.1rem; margin-bottom: 14px; }}
+    .story-box p {{ font-size: 1.1rem; color: var(--muted); }}
+    .services-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }}
+    .service-card {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 30px; transition: transform 0.2s; }}
+    .service-card:hover {{ transform: translateY(-4px); }}
+    .service-num {{ font-family: {t['font_display']}; color: var(--accent); font-weight: 700; }}
+    .service-title {{ font-size: 1.3rem; margin: 10px 0 6px; }}
+    .service-desc {{ color: var(--muted); font-size: 0.95rem; }}
+    .features-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }}
+    .feature-item {{ display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }}
+    .feature-icon {{ flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }}
+    .feature-content h4 {{ margin-bottom: 4px; }}
+    .feature-content p {{ color: var(--muted); font-size: 0.93rem; }}
+    .contact-box {{ background: var(--accent-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 52px 40px; text-align: center; }}
+    .contact-box h2 {{ font-size: 2.2rem; margin-bottom: 10px; }}
+    .contact-box > p {{ color: var(--muted); margin-bottom: 8px; }}
+    footer {{ border-top: 1px solid var(--border); padding: 40px 0; color: var(--muted); font-size: 0.9rem; text-align: center; }}
+    {t['extra_css']}
+    {SHARED_SMOOTH_SCROLL_CSS}
+    .faq-item {{ background: var(--surface); border-color: var(--border); }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a href="#" class="brand">{b_name}</a>
+      <span class="header-badge">{category}</span>
+    </header>
+
+    <section class="hero">
+      <span class="eyebrow">{category}</span>
+      <h1>{hero_title}</h1>
+      <p>{hero_desc}</p>
+      <div class="hero-actions">
+        <a href="#contact" class="btn-primary">{cta}</a>
+        <a href="#services" class="btn-secondary" data-ms-services>Our services</a>
+      </div>
+      {ribbon}
+    </section>
+
+    <section class="section story-box">
+      <h2>{t['about_title']}</h2>
+      <p>{about}</p>
+    </section>
+
+    <section data-ms-services class="section" id="services">
+      <h2 class="section-title">{t['services_title']}</h2>
+      <div class="services-grid">{services_html}</div>
+    </section>
+    {features_section}
+    {faqs_section}
+
+    <section class="section contact-box" id="contact">
+      <h2>{t['contact_title']}</h2>
+      <p>Find us in {location}.</p>
+      {ribbon}
+      <button type="button" class="btn-primary btn-copy-contact" data-contact="{contact or location}">Copy contact details</button>
+    </section>
+
+    <footer>
+      <p>&copy; 2026 {b_name} · {location}</p>
+    </footer>
+  </div>
+  {get_universal_script()}
+</body>
+</html>"""
+
+
+# ==============================================================================
 # ROUTER & EXPORT
 # ==============================================================================
+# Accent used by the shared glow / card effects (matches the editor preview)
+ACCENT_COLORS = {
+    "modern-dark": "#6366f1",
+    "minimal-clean": "#10b981",
+    "vibrant-gradient": "#ec4899",
+    "corporate-pro": "#d97706",
+    "warm-artisan": "#c2410c",
+    "emerald-wellness": "#059669",
+    "tech-bold": "#84cc16",
+    "rose-atelier": "#9d174d",
+    "coastal-breeze": "#0e7490",
+    "ironworks": "#facc15",
+    "bright-academy": "#4338ca",
+}
+
 TEMPLATE_BUILDERS = {
     "modern-dark": build_modern_dark,
     "minimal-clean": build_minimal_clean,
@@ -2464,6 +2839,7 @@ TEMPLATE_BUILDERS = {
     "warm-artisan": build_warm_artisan,
     "emerald-wellness": build_emerald_wellness,
     "tech-bold": build_tech_bold,
+    **{tid: (lambda b, c, _tid=tid: build_themed(b, c, _tid)) for tid in THEMES},
 }
 
 
@@ -2474,7 +2850,18 @@ def generate_standalone_website_html(
 ) -> str:
     """Entrypoint to generate full standalone website HTML for any template."""
     builder = TEMPLATE_BUILDERS.get(template_id, build_modern_dark)
-    return builder(business_data, content)
+    page = builder(business_data, content)
+    accent = ACCENT_COLORS.get(template_id, "#6366f1")
+    page = page.replace("</head>", f"<style>:root {{ --ms-accent: {accent}; }}</style></head>", 1)
+    has_services = any(
+        isinstance(svc, dict) and str(svc.get("name") or "").strip()
+        for svc in (content.get("services") or [])
+    )
+    if not has_services:
+        # Only show a services/menu section when the owner actually listed offerings
+        page = re.sub(r"<section data-ms-services.*?</section>", "", page, flags=re.S)
+        page = re.sub(r"<a [^>]*data-ms-services[^>]*>.*?</a>", "", page, flags=re.S)
+    return page
 
 
 def get_available_templates() -> List[Dict[str, Any]]:

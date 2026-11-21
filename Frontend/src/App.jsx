@@ -118,11 +118,16 @@ function recommendTemplateForCategory(cat) {
   if (!cat) return "warm-artisan";
   const c = String(cat).toLowerCase();
   const has = (...words) => words.some((w) => c.includes(w));
+  // Order matters: specific trades first, the broad "tech"/"it" match near the end.
   if (has("cafe", "coffee", "bakery", "restaurant", "bistro", "tea", "chai")) return "warm-artisan";
-  if (has("spa", "salon", "wellness", "clinic", "yoga", "massage", "beauty")) return "emerald-wellness";
+  if (has("salon", "beauty", "parlour", "parlor", "nail", "hair", "makeup", "bridal", "boutique", "fashion", "florist", "flower")) return "rose-atelier";
+  if (has("spa", "wellness", "clinic", "yoga", "massage", "physio", "dental", "ayurved")) return "emerald-wellness";
+  if (has("hotel", "homestay", "resort", "travel", "tour", "hostel", "guest house", "holiday", "beach")) return "coastal-breeze";
+  if (has("construct", "contractor", "plumb", "electric", "mechanic", "garage", "repair", "hardware", "carpent", "weld", "workshop", "builder", "auto")) return "ironworks";
+  if (has("tutor", "tuition", "school", "academy", "coaching", "classes", "education", "daycare", "training", "institute", "learning")) return "bright-academy";
   if (has("finance", "wealth", "capital", "consult", "tax", "legal", "advisory")) return "corporate-pro";
   if (has("tech", "cyber", "software", "dev", "it")) return "tech-bold";
-  if (has("boutique", "design", "studio", "fashion")) return "minimal-clean";
+  if (has("design", "studio")) return "minimal-clean";
   return "warm-artisan";
 }
 
@@ -325,26 +330,25 @@ function App() {
       setWebsiteContent(data.content);
     } catch (err) {
       console.error("Content generation error:", err);
-      // Fallback copy so the user can still continue
+      // Fallback copy so the user can still continue: restates their facts, invents nothing
       const d = result.data;
+      const where = d.location ? ` in ${d.location}` : "";
+      const products = (d.products || []).map((p) => String(p)).filter(Boolean);
+      const offers = products.length ? ` We offer ${products.join(", ")}.` : "";
       setWebsiteContent({
-        hero_title: `Welcome to ${d.business_name || "Our Business"}`,
-        hero_description: `${d.category || "Local business"} in ${d.location || "your area"}.`,
+        hero_title: d.business_name || "Welcome",
+        hero_description: `${d.category || "Local business"}${where}.${offers}`,
         cta: "Get in touch",
-        about: `${d.business_name || "We"} serve customers across ${d.location || "the region"} with care and attention to detail.`,
-        services: (d.products || []).map((p) => ({
-          name: typeof p === "string" ? p : "Service",
-          description: `${p}, done properly.`,
-        })),
-        features: [
-          { title: "Local", description: `Based in ${d.location || "the area"}.` },
-          { title: "Easy to reach", description: "Call or write and we'll get back to you quickly." },
-          { title: "Reliable", description: "Clear prices and honest service." },
-        ],
+        about: `${d.business_name || "We"} ${d.business_name ? "is" : "are"} a ${String(d.category || "local business").toLowerCase()}${where}.${offers}`,
+        services: products.map((p) => ({ name: p, description: "" })),
+        features: [],
         faqs: [
-          { question: "Where are you located?", answer: `${d.location || "See contact details"}. Hours: ${d.hours || "call ahead"}.` },
-          { question: "How do I get in touch?", answer: `Reach us at ${d.contact || "the details below"}.` },
-        ],
+          d.location && {
+            question: "Where are you located?",
+            answer: `We are in ${d.location}.${d.hours ? ` Opening hours: ${d.hours}.` : ""}`,
+          },
+          d.contact && { question: "How do I get in touch?", answer: `You can reach us at ${d.contact}.` },
+        ].filter(Boolean),
       });
       showToast("Couldn't reach the writer, so we started you with basic copy. You can edit everything.");
     } finally {
@@ -561,6 +565,7 @@ function App() {
         {/* ============ STEP 1: DESCRIBE ============ */}
         {!result?.data && (
           <section className="describe" key="describe">
+            <div className="describe-main">
             <span className="eyebrow reveal" style={{ "--i": 0 }}>
               <Icon name="sparkles" size={14} /> AI website builder for local businesses
             </span>
@@ -633,6 +638,8 @@ function App() {
                   {p.label}
                 </button>
               ))}
+            </div>
+
             </div>
 
             <ul className="features">
