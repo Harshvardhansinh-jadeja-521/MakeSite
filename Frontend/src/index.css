@@ -383,7 +383,8 @@ h3 {
 .toast {
   position: fixed;
   bottom: 24px;
-  left: 50%;
+  right: 24px;
+  left: auto;
   z-index: 3000;
   display: flex;
   align-items: center;
@@ -398,7 +399,7 @@ h3 {
   color: var(--fg);
   font-size: 14px;
   box-shadow: var(--shadow);
-  transform: translateX(-50%);
+  transform: none;
   animation: toast-in 0.4s var(--ease-back);
 }
 
@@ -411,6 +412,7 @@ h3 {
   border-radius: 50%;
   background: transparent;
   color: var(--fg-3);
+  cursor: pointer;
 }
 
 .toast-close:hover {
@@ -421,7 +423,11 @@ h3 {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 16px) scale(0.96);
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -394,7 +394,7 @@ function App() {
       showToast("Want to keep this website?", {
         actionLabel: "Save it",
         onAction: () => setAuthIntent("save"),
-        duration: 6000,
+        duration: 5000,
       });
     }
   };
