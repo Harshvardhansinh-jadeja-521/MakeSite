@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import "./TemplateSelector.css";
-import FloatingShapes from "./FloatingShapes";
 import { getTemplates } from "../api";
+import Icon from "./Icons";
 
 const FALLBACK_TEMPLATES = [
   {
@@ -14,7 +14,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#06b6d4",
     bg_type: "dark",
     palette: ["#090b10", "#121622", "#3b82f6", "#06b6d4", "#f0f4f8"],
-    icon: "⚡",
   },
   {
     id: "minimal-clean",
@@ -26,7 +25,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#10b981",
     bg_type: "light",
     palette: ["#fcfcfd", "#f4f4f5", "#18181b", "#71717a", "#10b981"],
-    icon: "◻️",
   },
   {
     id: "vibrant-gradient",
@@ -38,7 +36,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#06b6d4",
     bg_type: "dark",
     palette: ["#0b0d17", "#131b2e", "#2563eb", "#06b6d4", "#f9fafb"],
-    icon: "✨",
   },
   {
     id: "corporate-pro",
@@ -50,7 +47,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#d97706",
     bg_type: "light",
     palette: ["#f8fafc", "#ffffff", "#0f2b48", "#1e3a5f", "#d97706"],
-    icon: "💼",
   },
   {
     id: "warm-artisan",
@@ -62,7 +58,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#d97706",
     bg_type: "warm",
     palette: ["#fdfbf7", "#fef3c7", "#c2410c", "#78350f", "#292524"],
-    icon: "☕",
   },
   {
     id: "emerald-wellness",
@@ -74,7 +69,6 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#10b981",
     bg_type: "calm",
     palette: ["#f0fdf4", "#ffffff", "#065f46", "#059669", "#34d399"],
-    icon: "🌿",
   },
   {
     id: "tech-bold",
@@ -86,252 +80,142 @@ const FALLBACK_TEMPLATES = [
     accent_secondary: "#3b82f6",
     bg_type: "dark",
     palette: ["#050505", "#111111", "#84cc16", "#3b82f6", "#e5e7eb"],
-    icon: "🔥",
   },
 ];
 
-function TemplateSelector({ selectedTemplate, onSelect, onContinue, onBack }) {
-  const [templates, setTemplates] = useState(FALLBACK_TEMPLATES);
-  const [filterCategory, setFilterCategory] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+const FILTERS = [
+  { id: "all", label: "All", match: () => true },
+  { id: "light", label: "Light", match: (t) => t.bg_type === "light" },
+  { id: "warm", label: "Warm & calm", match: (t) => t.bg_type === "warm" || t.bg_type === "calm" },
+  { id: "dark", label: "Dark", match: (t) => t.bg_type === "dark" },
+];
 
-  // Attempt to fetch latest templates from backend API
+const shortName = (name = "") => name.split(" / ")[0];
+
+function TemplateSelector({ selectedTemplate, recommendedTemplate, onSelect, onContinue, onBack }) {
+  const [templates, setTemplates] = useState(FALLBACK_TEMPLATES);
+  const [filter, setFilter] = useState("all");
+
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
     getTemplates()
       .then((data) => {
-        if (isMounted && data && Array.isArray(data.templates) && data.templates.length > 0) {
+        if (active && Array.isArray(data?.templates) && data.templates.length > 0) {
           setTemplates(data.templates);
         }
       })
-      .catch(() => {
-        // Safe fallback already initialized
-      });
+      .catch(() => {});
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
 
-  const categories = [
-    { id: "all", label: "All Styles", count: templates.length },
-    { id: "dark", label: "Dark & Modern", count: templates.filter((t) => t.bg_type === "dark").length },
-    { id: "light", label: "Editorial & Corporate", count: templates.filter((t) => t.bg_type === "light").length },
-    { id: "artisan", label: "Artisan & Wellness", count: templates.filter((t) => t.bg_type === "warm" || t.bg_type === "calm").length },
-  ];
-
-  const filteredTemplates = templates.filter((t) => {
-    const matchesFilter =
-      filterCategory === "all" ||
-      (filterCategory === "dark" && t.bg_type === "dark") ||
-      (filterCategory === "light" && t.bg_type === "light") ||
-      (filterCategory === "artisan" && (t.bg_type === "warm" || t.bg_type === "calm"));
-
-    const matchesSearch =
-      searchQuery.trim() === "" ||
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.category.toLowerCase().includes(searchQuery.toLowerCase());
-
-    return matchesFilter && matchesSearch;
-  });
-
-  const activeTemplateObj = templates.find((t) => t.id === selectedTemplate) || templates[0];
+  const activeFilter = FILTERS.find((f) => f.id === filter) || FILTERS[0];
+  const visible = templates.filter(activeFilter.match);
+  const selected = templates.find((t) => t.id === selectedTemplate) || templates[0];
 
   return (
-    <div className="template-page">
-      <FloatingShapes />
-
-      {/* Header Bar */}
-      <div className="template-header">
-        <div className="template-top-nav">
-          <button className="template-back" onClick={onBack} title="Return to business details">
-            <span className="back-arrow">←</span> Back to Blueprint
-          </button>
-
-          <div className="template-step-pill">
-            <span className="pulse-dot"></span>
-            Step 3 of 4 &bull; Choose Design Architecture
-          </div>
-
-          <div className="template-nav-brand">
-            <img src="/logo-dark.png" alt="MakeSite" className="template-brand-logo" />
-          </div>
+    <section className="design">
+      <div className="design-head reveal">
+        <div>
+          <h1 className="page-title">Pick a design</h1>
+          <p className="lede">You can switch designs any time in the editor.</p>
         </div>
-
-        <h1 className="template-page-title">Select Your Website Architecture</h1>
-        <p className="template-page-subtitle">
-          Choose a design system tailored to your industry. Every template is 100% static, responsive, and features smooth in-page navigation.
-        </p>
-
-        {/* Filter & Search Bar */}
-        <div className="template-filter-bar">
-          <div className="category-tabs">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                className={`category-tab ${filterCategory === cat.id ? "active" : ""}`}
-                onClick={() => setFilterCategory(cat.id)}
-              >
-                {cat.label}
-                <span className="tab-count">{cat.count}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="search-input-wrap">
-            <span className="search-icon">🔍</span>
-            <input
-              type="text"
-              placeholder="Search templates..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="template-search-input"
-            />
-            {searchQuery && (
-              <button className="search-clear" onClick={() => setSearchQuery("")}>
-                &times;
-              </button>
-            )}
-          </div>
+        <div className="segmented" role="tablist" aria-label="Filter designs">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.id}
+              className={filter === f.id ? "active" : ""}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Grid of Templates */}
-      <div className="template-grid">
-        {filteredTemplates.map((template, index) => (
+      <div className="design-grid" key={filter}>
+        {visible.map((t, i) => (
           <TemplateCard
-            key={template.id}
-            template={template}
-            isSelected={selectedTemplate === template.id}
+            key={t.id}
+            index={i}
+            template={t}
+            isSelected={selectedTemplate === t.id}
+            isRecommended={recommendedTemplate === t.id}
             onSelect={onSelect}
-            index={index}
           />
         ))}
       </div>
 
-      {filteredTemplates.length === 0 && (
-        <div className="template-empty-state">
-          <span className="empty-icon">🎨</span>
-          <h3>No templates match your search</h3>
-          <p>Try resetting the category filter or search keywords.</p>
-          <button
-            className="reset-filter-btn"
-            onClick={() => {
-              setFilterCategory("all");
-              setSearchQuery("");
-            }}
-          >
-            Reset Filters
-          </button>
-        </div>
-      )}
-
-      {/* Sticky Bottom Action Bar */}
-      <div className="template-footer">
-        <div className="footer-summary">
-          <span className="summary-label">Selected Style:</span>
-          <span className="summary-val">
-            <span className="summary-icon">{activeTemplateObj?.icon}</span>
-            <strong>{activeTemplateObj?.name}</strong>
-            <span className="summary-badge">({activeTemplateObj?.badge})</span>
-          </span>
-        </div>
-
-        <button className="continue-button" onClick={onContinue} id="continue-to-preview-btn">
-          <span>Generate & Open Live Canvas</span>
-          <span className="continue-arrow">→</span>
+      <div className="design-bar glass">
+        <button type="button" className="btn btn-ghost" onClick={onBack}>
+          <Icon name="arrowLeft" /> Back
+        </button>
+        <span className="design-bar-choice">
+          <span className="muted">Selected</span> <strong key={selected?.id} className="pop">{shortName(selected?.name)}</strong>
+        </span>
+        <button type="button" className="btn btn-accent btn-lg" onClick={onContinue} id="continue-to-preview-btn">
+          Open in editor <Icon name="arrowRight" className="arrow" />
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
-// ----------------------------------------------------
-// Clean Modern Template Card Component
-// ----------------------------------------------------
-function TemplateCard({ template, isSelected, onSelect, index }) {
+function TemplateCard({ template, index, isSelected, isRecommended, onSelect }) {
+  const [bg, surface, accent, , text] = template.palette || [];
+  const isDark = template.bg_type === "dark";
+  const ink = isDark ? text || "#f5f5f5" : accent || "#222";
+
   return (
-    <div
-      className={`template-card ${isSelected ? "selected" : ""} template-theme-${template.bg_type}`}
+    <button
+      type="button"
+      className={`design-card pop ${isSelected ? "is-selected" : ""}`}
+      style={{ "--i": index, "--tpl-accent": template.accent }}
       onClick={() => onSelect(template.id)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(template.id);
-        }
-      }}
+      aria-pressed={isSelected}
     >
-      {/* Top Header Badge */}
-      <div className="card-top-row">
-        <span className="template-category-tag">{template.category}</span>
-        {template.badge && <span className={`template-badge badge-${template.id}`}>{template.badge}</span>}
-      </div>
-
-      {/* Realistic Mini Website Canvas Mockup */}
-      <div className={`mini-mockup mockup-${template.id}`}>
-        <div className="mockup-browser-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-        <div className="mockup-nav">
-          <div className="mockup-brand-dot" style={{ background: template.accent }}></div>
-          <div className="mockup-nav-lines">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-        <div className="mockup-hero">
-          <div className="mockup-pill" style={{ borderColor: template.accent }}></div>
-          <div className="mockup-title"></div>
-          <div className="mockup-sub"></div>
-          <div className="mockup-btn" style={{ background: template.accent }}></div>
-        </div>
-        <div className="mockup-cards-row">
-          <div className="mockup-card-mini"></div>
-          <div className="mockup-card-mini"></div>
-          <div className="mockup-card-mini"></div>
-        </div>
-      </div>
-
-      {/* Template Info & Description */}
-      <div className="template-info">
-        <div className="template-name-row">
-          <span className="template-icon-circle">{template.icon}</span>
-          <h3 className="template-name">{template.name}</h3>
-        </div>
-        <p className="template-desc">{template.description}</p>
-
-        {/* Color Palette Swatches */}
-        <div className="palette-row">
-          <span className="palette-label">Palette:</span>
-          <div className="swatches">
-            {template.palette?.map((color, cIdx) => (
-              <span
-                key={cIdx}
-                className="swatch-dot"
-                style={{ backgroundColor: color }}
-                title={color}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Selection Overlay / Status */}
-      <div className="card-select-footer">
-        {isSelected ? (
-          <span className="active-selected-tag">
-            <span className="check-icon">✓</span> Selected Architecture
+      <div className="mock" style={{ background: bg, color: ink }} aria-hidden="true">
+        <div className="mock-nav">
+          <span className="mock-logo" style={{ background: template.accent }} />
+          <span className="mock-links">
+            <i /> <i /> <i />
           </span>
-        ) : (
-          <span className="select-action-text">Click to Select</span>
+        </div>
+        <div className="mock-hero">
+          <span className="mock-line mock-line-lg" />
+          <span className="mock-line mock-line-md" />
+          <span className="mock-btn" style={{ background: template.accent }} />
+        </div>
+        <div className="mock-cards">
+          {[0, 1, 2].map((i) => (
+            <span key={i} style={{ background: surface }} />
+          ))}
+        </div>
+        {isSelected && (
+          <span className="mock-check">
+            <Icon name="check" size={14} />
+          </span>
         )}
       </div>
-    </div>
+
+      <div className="design-info">
+        <div className="design-title-row">
+          <h3>{shortName(template.name)}</h3>
+          {isRecommended && <span className="design-tag">Recommended</span>}
+        </div>
+        <p className="design-cat">{template.category}</p>
+        <p className="design-desc">{template.description}</p>
+        <div className="swatches" aria-label="Colour palette">
+          {template.palette?.map((c, i) => (
+            <span key={i} style={{ background: c }} title={c} />
+          ))}
+        </div>
+      </div>
+    </button>
   );
 }
 

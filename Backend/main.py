@@ -2,8 +2,13 @@ import os
 import time
 import json
 import logging
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from contextlib import asynccontextmanager
+from dotenv import load_dotenv
+
+# Ensure .env is loaded from Backend or root directory
+load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 from fastapi import FastAPI, Request, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +27,29 @@ from schemas import (
     RephraseRequest,
     RephraseResponse,
     ErrorResponse,
+    UserRegisterRequest,
+    UserLoginRequest,
+    UserResponse,
+    AuthResponse,
+    SaveProjectRequest,
+    ProjectResponse,
+    ProjectsListResponse,
+    TrainingStatsResponse,
+)
+from database import (
+    init_db,
+    create_user,
+    authenticate_user,
+    create_session,
+    get_user_by_token,
+    delete_session,
+    save_project,
+    get_user_projects,
+    get_project_by_id,
+    delete_project,
+    log_training_prompt,
+    get_training_prompts,
+    get_training_stats,
 )
 from extraction import async_extract_business_info, PRIMARY_MODEL, FALLBACK_MODEL, async_client
 from validation import (
@@ -47,7 +75,8 @@ START_TIME = time.time()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("⚡ MakeSite AI API Server started successfully")
+    init_db()
+    logger.info("⚡ MakeSite AI API Server & SQLite DB initialized successfully")
     yield
     logger.info("MakeSite API Server shutting down gracefully")
 
@@ -170,6 +199,31 @@ async def general_exception_handler(request: Request, exc: Exception):
 
 
 # ----------------------------------------------------
+# Auth Helpers
+# ----------------------------------------------------
+def get_current_user(request: Request) -> Optional[dict]:
+    """Extracts authenticated user from Authorization header if present."""
+    auth_header = request.headers.get("Authorization") or request.headers.get("authorization")
+    if not auth_header:
+        return None
+    parts = auth_header.split()
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        return get_user_by_token(parts[1])
+    return None
+
+
+def require_current_user(request: Request) -> dict:
+    """Ensures request is authenticated or raises HTTP 401."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please log in or create an account.",
+        )
+    return user
+
+
+# ----------------------------------------------------
 # Home & Info
 # ----------------------------------------------------
 @app.get("/", tags=["General"])
@@ -187,6 +241,16 @@ async def home():
             "POST /rephrase-section",
             "GET /templates",
             "GET /health",
+            "POST /auth/register",
+            "POST /auth/login",
+            "GET /auth/me",
+            "POST /auth/logout",
+            "POST /projects/save",
+            "GET /projects",
+            "GET /projects/{project_id}",
+            "DELETE /projects/{project_id}",
+            "GET /training-prompts/stats",
+            "GET /training-prompts/export",
         ],
     }
 
@@ -223,10 +287,26 @@ async def extract(business_req: BusinessRequest, request: Request):
     in English, Hindi, Hinglish, or any regional language.
     Validates against gibberish, random numbers, and off-topic prompts.
     """
+    req_id = get_request_id(request)
+    user = get_current_user(request)
+    user_id = user["id"] if user else None
+
     # 1. Fast pre-validation
     is_valid, err_msg = validate_initial_description(business_req.description)
     if not is_valid:
         logger.warning(f"Rejected invalid description: {err_msg}")
+        try:
+            log_training_prompt(
+                prompt_type="initial_description",
+                prompt_text=business_req.description,
+                user_id=user_id,
+                request_id=req_id,
+                meta_data={"error": err_msg},
+                is_successful=False,
+            )
+        except Exception as e:
+            logger.warning(f"Prompt log warning: {e}")
+
         return safe_error_response(
             request=request,
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -246,6 +326,19 @@ async def extract(business_req: BusinessRequest, request: Request):
                 "Your input does not appear to describe a business or commercial service. "
                 "Please describe what your business does, what services/products you offer, and where you are located."
             )
+            try:
+                log_training_prompt(
+                    prompt_type="initial_description",
+                    prompt_text=business_req.description,
+                    user_id=user_id,
+                    request_id=req_id,
+                    meta_data={"rejection_reason": rejection_reason},
+                    output_data=data,
+                    is_successful=False,
+                )
+            except Exception as e:
+                logger.warning(f"Prompt log warning: {e}")
+
             return safe_error_response(
                 request=request,
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -256,6 +349,20 @@ async def extract(business_req: BusinessRequest, request: Request):
 
         business_info = BusinessInfo(**data)
         missing_fields = get_missing_fields(business_info)
+
+        # Save prompt and extracted information for training dataset
+        try:
+            log_training_prompt(
+                prompt_type="initial_description",
+                prompt_text=business_req.description,
+                user_id=user_id,
+                request_id=req_id,
+                meta_data={"category": business_info.category, "missing_fields": missing_fields},
+                output_data=business_info.model_dump(),
+                is_successful=True,
+            )
+        except Exception as e:
+            logger.warning(f"Prompt log warning: {e}")
 
         return {
             "data": business_info.model_dump(),
@@ -315,6 +422,22 @@ async def update_business(update_req: BusinessUpdateRequest, request: Request):
     updated_business = BusinessInfo(**business_dict)
     missing_fields = get_missing_fields(updated_business)
 
+    # Save clarification prompt for model training
+    try:
+        req_id = get_request_id(request)
+        user = get_current_user(request)
+        log_training_prompt(
+            prompt_type="clarification",
+            prompt_text=f"{target_field}: {raw_value}",
+            user_id=user["id"] if user else None,
+            request_id=req_id,
+            meta_data={"field": target_field, "raw_value": raw_value, "cleaned_value": val_result.cleaned_value},
+            output_data=updated_business.model_dump(),
+            is_successful=True,
+        )
+    except Exception as e:
+        logger.warning(f"Prompt log warning: {e}")
+
     return {
         "data": updated_business.model_dump(),
         "missing_fields": missing_fields,
@@ -351,6 +474,23 @@ async def generate_content(content_req: BusinessInfo, request: Request):
 
     try:
         content = json.loads(result_raw)
+
+        # Log content generation prompt & output for training
+        try:
+            req_id = get_request_id(request)
+            user = get_current_user(request)
+            log_training_prompt(
+                prompt_type="content_generation",
+                prompt_text=f"Business: {content_req.business_name} | Category: {content_req.category} | Location: {content_req.location} | Products: {', '.join(content_req.products)}",
+                user_id=user["id"] if user else None,
+                request_id=req_id,
+                meta_data={"business_name": content_req.business_name, "category": content_req.category},
+                output_data=content,
+                is_successful=True,
+            )
+        except Exception as e:
+            logger.warning(f"Prompt log warning: {e}")
+
         return {
             "content": content,
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -418,6 +558,7 @@ async def rephrase_section(rephrase_req: RephraseRequest, request: Request):
     Polishes, elevates, or rewrites a specific website section (headline,
     subtitle, about story, service, or CTA) with compelling AI suggestions.
     """
+    req_id = get_request_id(request)
     try:
         result = await async_rephrase_section(
             section=rephrase_req.section,
@@ -426,9 +567,29 @@ async def rephrase_section(rephrase_req: RephraseRequest, request: Request):
             category=rephrase_req.category,
             style=rephrase_req.style,
         )
+
+        # Log rephrase prompt & output for model training
+        try:
+            user = get_current_user(request)
+            log_training_prompt(
+                prompt_type="rephrase_section",
+                prompt_text=rephrase_req.text,
+                user_id=user["id"] if user else None,
+                request_id=req_id,
+                meta_data={
+                    "section": rephrase_req.section,
+                    "style": rephrase_req.style,
+                    "business_name": rephrase_req.business_name,
+                    "category": rephrase_req.category,
+                },
+                output_data=result,
+                is_successful=True,
+            )
+        except Exception as e:
+            logger.warning(f"Prompt log warning: {e}")
+
         return result
     except Exception as exc:
-        req_id = get_request_id(request)
         logger.error(f"[{req_id}] Rephrase section error: {exc}", exc_info=True)
         return safe_error_response(
             request=request,
@@ -446,4 +607,186 @@ async def templates():
     """Returns list of all available website design templates."""
     return {
         "templates": get_available_templates()
+    }
+
+
+# ----------------------------------------------------
+# Authentication Endpoints
+# ----------------------------------------------------
+@app.post(
+    "/auth/register",
+    response_model=AuthResponse,
+    responses={400: {"model": ErrorResponse}},
+    tags=["Authentication"],
+)
+async def register(register_req: UserRegisterRequest, request: Request):
+    """Creates a new user account and returns an active session token."""
+    try:
+        user = create_user(
+            email=register_req.email,
+            name=register_req.name,
+            password=register_req.password,
+        )
+        token = create_session(user["id"])
+        return {
+            "user": user,
+            "token": token,
+        }
+    except ValueError as e:
+        return safe_error_response(
+            request=request,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error="Registration Failed",
+            detail=str(e),
+        )
+
+
+@app.post(
+    "/auth/login",
+    response_model=AuthResponse,
+    responses={401: {"model": ErrorResponse}},
+    tags=["Authentication"],
+)
+async def login(login_req: UserLoginRequest, request: Request):
+    """Authenticates user credentials and returns session token."""
+    user = authenticate_user(login_req.email, login_req.password)
+    if not user:
+        return safe_error_response(
+            request=request,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            error="Authentication Failed",
+            detail="Incorrect email or password. Please verify your credentials and try again.",
+        )
+
+    token = create_session(user["id"])
+    return {
+        "user": user,
+        "token": token,
+    }
+
+
+@app.get("/auth/me", tags=["Authentication"])
+async def me(request: Request):
+    """Returns profile information for currently authenticated user."""
+    user = require_current_user(request)
+    return {"user": user}
+
+
+@app.post("/auth/logout", tags=["Authentication"])
+async def logout(request: Request):
+    """Invalidates current session token."""
+    auth_header = request.headers.get("Authorization") or request.headers.get("authorization")
+    if auth_header:
+        parts = auth_header.split()
+        if len(parts) == 2 and parts[0].lower() == "bearer":
+            delete_session(parts[1])
+    return {"success": True, "message": "Logged out successfully"}
+
+
+# ----------------------------------------------------
+# Project History Endpoints
+# ----------------------------------------------------
+@app.post(
+    "/projects/save",
+    response_model=ProjectResponse,
+    responses={401: {"model": ErrorResponse}, 400: {"model": ErrorResponse}},
+    tags=["Projects & History"],
+)
+async def save_user_project(project_req: SaveProjectRequest, request: Request):
+    """Saves or updates a website generation project to the authenticated user's history."""
+    user = require_current_user(request)
+    try:
+        project = save_project(
+            user_id=user["id"],
+            title=project_req.title,
+            category=project_req.category,
+            location=project_req.location,
+            template_id=project_req.template_id,
+            business_data=project_req.business_data,
+            website_content=project_req.website_content,
+        )
+        return project
+    except Exception as e:
+        req_id = get_request_id(request)
+        logger.error(f"[{req_id}] Error saving project: {e}", exc_info=True)
+        return safe_error_response(
+            request=request,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            error="Save Project Error",
+            detail="Could not save project to history. Please try again.",
+        )
+
+
+@app.get(
+    "/projects",
+    response_model=ProjectsListResponse,
+    responses={401: {"model": ErrorResponse}},
+    tags=["Projects & History"],
+)
+async def list_user_projects(request: Request):
+    """Returns list of all saved websites belonging to authenticated user."""
+    user = require_current_user(request)
+    projects = get_user_projects(user["id"])
+    return {"projects": projects}
+
+
+@app.get(
+    "/projects/{project_id}",
+    response_model=ProjectResponse,
+    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    tags=["Projects & History"],
+)
+async def get_single_project(project_id: int, request: Request):
+    """Fetches a specific saved website project by ID."""
+    user = require_current_user(request)
+    project = get_project_by_id(project_id, user["id"])
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Project with ID {project_id} not found in your account.",
+        )
+    return project
+
+
+@app.delete(
+    "/projects/{project_id}",
+    responses={401: {"model": ErrorResponse}, 404: {"model": ErrorResponse}},
+    tags=["Projects & History"],
+)
+async def delete_user_project(project_id: int, request: Request):
+    """Deletes a saved website project from user's history."""
+    user = require_current_user(request)
+    success = delete_project(project_id, user["id"])
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Project with ID {project_id} not found.",
+        )
+    return {"success": True, "message": "Project deleted successfully"}
+
+
+# ----------------------------------------------------
+# Training Prompts & Dataset Endpoints
+# ----------------------------------------------------
+@app.get(
+    "/training-prompts/stats",
+    response_model=TrainingStatsResponse,
+    tags=["Training Prompts"],
+)
+async def training_stats():
+    """Returns dataset metrics for captured user prompts to be used in model fine-tuning."""
+    return get_training_stats()
+
+
+@app.get("/training-prompts/export", tags=["Training Prompts"])
+async def export_training_prompts(
+    limit: int = 200,
+    offset: int = 0,
+    prompt_type: Optional[str] = None,
+):
+    """Exports captured user prompts and paired outputs formatted for AI fine-tuning datasets."""
+    prompts = get_training_prompts(limit=limit, offset=offset, prompt_type=prompt_type)
+    return {
+        "count": len(prompts),
+        "prompts": prompts,
     }

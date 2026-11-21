@@ -1,16 +1,33 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import "./WebsitePreview.css";
 import JSZip from "jszip";
 import { rephraseSection, generateWebsiteHtml } from "../api";
+import Icon from "./Icons";
+import logoImg from "../assets/logo-dark.png";
+import "./EditorShell.css";
 
 const TEMPLATE_OPTIONS = [
-  { id: "modern-dark", name: "Neon Cyber", icon: "⚡" },
-  { id: "minimal-clean", name: "Minimal Studio", icon: "◻️" },
-  { id: "vibrant-gradient", name: "Aurora Vibrant", icon: "✨" },
-  { id: "corporate-pro", name: "Enterprise Pro", icon: "💼" },
-  { id: "warm-artisan", name: "Sunset Bistro", icon: "☕" },
-  { id: "emerald-wellness", name: "Emerald Oasis", icon: "🌿" },
-  { id: "tech-bold", name: "Cyber Engine", icon: "🔥" },
+  { id: "modern-dark", name: "Neon Cyber" },
+  { id: "minimal-clean", name: "Minimal Studio" },
+  { id: "vibrant-gradient", name: "Aurora" },
+  { id: "corporate-pro", name: "Enterprise" },
+  { id: "warm-artisan", name: "Sunset Bistro" },
+  { id: "emerald-wellness", name: "Emerald Oasis" },
+  { id: "tech-bold", name: "Dev Hub" },
+];
+
+const DEVICE_OPTIONS = [
+  ["desktop", "Desktop", "monitor"],
+  ["tablet", "Tablet", "tablet"],
+  ["mobile", "Mobile", "phone"],
+];
+
+const EDITOR_TABS = [
+  { id: "hero", label: "Top" },
+  { id: "about", label: "About" },
+  { id: "services", label: "Services" },
+  { id: "features", label: "Highlights" },
+  { id: "contact", label: "Contact" },
 ];
 
 function detectIndustry(category = "", businessName = "", products = []) {
@@ -33,25 +50,41 @@ function detectIndustry(category = "", businessName = "", products = []) {
 function WebsitePreview({
   businessData,
   websiteContent,
-  template = "modern-dark",
-  confirmedFields,
+  templateId = "warm-artisan",
   onUpdateBusinessData,
   onUpdateWebsiteContent,
+  onTemplateChange,
   onBack,
+  user,
+  onOpenHistoryModal,
+  onSaveCurrentProject,
+  isProjectSaved = false,
 }) {
-  const confirmedSet = confirmedFields instanceof Set
-    ? confirmedFields
-    : new Set(Array.isArray(confirmedFields) ? confirmedFields : ["business_name", "category", "location", "hours", "contact"]);
-
-  const [activeTemplate, setActiveTemplate] = useState(template);
+  const [activeTemplate, setActiveTemplate] = useState(templateId);
   const [deviceMode, setDeviceMode] = useState("desktop"); // 'desktop' | 'tablet' | 'mobile'
   const [frameScrollMode, setFrameScrollMode] = useState("screen"); // 'screen' | 'full'
   const [viewMode, setViewMode] = useState("preview"); // 'preview' | 'code'
   const [downloading, setDownloading] = useState(false);
-  const [copiedToast, setCopiedToast] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [serverHtml, setServerHtml] = useState("");
   const [htmlCache, setHtmlCache] = useState({});
+
+  // Close the download menu on outside click / Escape
+  useEffect(() => {
+    if (!exportOpen) return undefined;
+    const onDown = (e) => {
+      if (exportRef.current && !exportRef.current.contains(e.target)) setExportOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setExportOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [exportOpen]);
 
   // ----------------------------------------------------
   // Interactive Editing State
@@ -110,7 +143,9 @@ function WebsitePreview({
 
   const cta = sanitizeCta(currentContent?.cta, "Connect With Us Today");
 
-  const services = (currentContent?.services && currentContent.services.length > 0)
+  // Memoised so the preview fetch effect below doesn't re-run on every render
+  /* eslint-disable react-hooks/exhaustive-deps */
+  const services = useMemo(() => (currentContent?.services && currentContent.services.length > 0)
     ? currentContent.services
     : products.length > 0
     ? products.map((p) => ({
@@ -121,22 +156,23 @@ function WebsitePreview({
         { name: "Core Services", description: `Specialized and dependable ${category} solutions.` },
         { name: "Expert Consultation", description: "Informed guidance to help you make confident decisions." },
         { name: "Dedicated Support", description: "Customer-first assistance whenever you need it." },
-      ];
+      ], [currentContent, currentBusinessData]);
 
-  const features = (currentContent?.features && currentContent.features.length > 0)
+  const features = useMemo(() => (currentContent?.features && currentContent.features.length > 0)
     ? currentContent.features
     : [
         { title: "Trusted Reliability", description: "Consistent, dependable service you can always rely on." },
         { title: "Community Focused", description: `Proudly serving customers across ${location}.` },
         { title: "Direct Communication", description: "Transparent, honest, and responsive client care." },
-      ];
+      ], [currentContent, currentBusinessData]);
 
-  const faqs = (currentContent?.faqs && currentContent.faqs.length > 0)
+  const faqs = useMemo(() => (currentContent?.faqs && currentContent.faqs.length > 0)
     ? currentContent.faqs
     : [
         { question: `Where is ${businessName} located?`, answer: `We are located in ${location}. Contact us anytime during: ${hours}.` },
         { question: "How do I get in touch?", answer: `You can reach out directly via ${contact || "our contact options"} or visit us during operating hours.` },
-      ];
+      ], [currentContent, currentBusinessData]);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   // ----------------------------------------------------
   // Update State Handlers
@@ -173,17 +209,15 @@ function WebsitePreview({
       description: "Dedicated, premium quality solutions delivered by experienced professionals.",
     });
     handleUpdateContentField("services", list);
-    showToast("✓ Added new service");
   };
 
   const handleDeleteService = (idx) => {
     if (services.length <= 1) {
-      alert("A website should have at least one service offering.");
+      showToast("Keep at least one service.");
       return;
     }
     const list = services.filter((_, i) => i !== idx);
     handleUpdateContentField("services", list);
-    showToast("🗑️ Removed service");
   };
 
   // Features
@@ -200,13 +234,11 @@ function WebsitePreview({
       description: "Unwavering commitment to client success and transparent communication.",
     });
     handleUpdateContentField("features", list);
-    showToast("✓ Added new feature highlight");
   };
 
   const handleDeleteFeature = (idx) => {
     const list = features.filter((_, i) => i !== idx);
     handleUpdateContentField("features", list);
-    showToast("🗑️ Removed highlight");
   };
 
   // FAQs
@@ -223,18 +255,16 @@ function WebsitePreview({
       answer: `Reach out to our team at ${contact || "our office"} or visit us during open hours.`,
     });
     handleUpdateContentField("faqs", list);
-    showToast("✓ Added new FAQ");
   };
 
   const handleDeleteFaq = (idx) => {
     const list = faqs.filter((_, i) => i !== idx);
     handleUpdateContentField("faqs", list);
-    showToast("🗑️ Removed FAQ");
   };
 
   // Reset to AI original
   const handleResetToOriginal = () => {
-    if (window.confirm("Revert all customizations back to the initial AI-generated version?")) {
+    if (window.confirm("Undo all your edits and go back to the generated text?")) {
       const origData = JSON.parse(JSON.stringify(initialDataRef.current));
       const origContent = JSON.parse(JSON.stringify(initialContentRef.current));
       setCurrentBusinessData(origData);
@@ -243,7 +273,7 @@ function WebsitePreview({
       if (onUpdateWebsiteContent) onUpdateWebsiteContent(origContent);
       setHtmlCache({});
       setPolishResult(null);
-      showToast("↺ Reset back to initial AI version!");
+      showToast("All edits undone.");
     }
   };
 
@@ -252,7 +282,7 @@ function WebsitePreview({
   // ----------------------------------------------------
   const handleAiPolish = async (sectionKey, currentVal, tone = "modern and punchy") => {
     if (!currentVal || !String(currentVal).trim()) {
-      showToast("⚠️ Please enter some text first to polish.");
+      showToast("Write something first, then ask for a rewrite.");
       return;
     }
     setPolishingField(sectionKey);
@@ -274,11 +304,10 @@ function WebsitePreview({
         field: sectionKey,
         suggestions: allSuggestions,
       });
-      showToast("✨ AI Suggestions ready! Choose below.");
     } catch (err) {
       console.warn("AI Polish error:", err);
       const reqInfo = err?.requestId ? ` (Ref: ${err.requestId})` : "";
-      showToast(`${err?.detail || "⚠️ Could not reach AI polish service"}${reqInfo}`);
+      showToast(`${err?.detail || "Couldn't get suggestions right now"}${reqInfo}`);
     } finally {
       setPolishingField(null);
     }
@@ -291,7 +320,7 @@ function WebsitePreview({
       handleUpdateContentField(fieldKey, suggestedText);
     }
     setPolishResult(null);
-    showToast("✓ Applied AI suggestion!");
+    showToast("Suggestion applied.");
   };
 
   // ----------------------------------------------------
@@ -342,20 +371,6 @@ function WebsitePreview({
   const getCompleteHtml = () => {
     if (serverHtml) return serverHtml;
 
-    const verifiedCount = ["business_name", "category", "location", "hours", "contact"].filter((f) =>
-      Boolean(
-        f === "business_name"
-          ? confirmedSet?.has("business_name")
-          : f === "category"
-          ? confirmedSet?.has("category")
-          : f === "location"
-          ? confirmedSet?.has("location")
-          : f === "hours"
-          ? confirmedSet?.has("hours")
-          : confirmedSet?.has("contact") && contact
-      )
-    ).length;
-
     let industryHtml = "";
     if (industry === "cafe") {
       industryHtml = `
@@ -399,49 +414,6 @@ function WebsitePreview({
       </div>`;
     }
 
-    const trustManifestHtml = `
-    <div class="card" style="border: 1px solid rgba(16,185,129,0.3); background: rgba(16,185,129,0.05); margin: 30px 0;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <span style="font-size:0.75rem; font-family:monospace; color:#10b981; letter-spacing:1px; text-transform:uppercase;">TRANSPARENCY & ACCURACY AUDIT</span>
-          <h3 style="margin:4px 0 0; color:#ffffff;">MakeSite Verified Trade Manifest</h3>
-        </div>
-        <div style="background:rgba(16,185,129,0.2); color:#34d399; padding:6px 14px; border-radius:999px; font-weight:700; font-size:0.85rem;">
-          ✓ ${verifiedCount} / 5 Facts Verified
-        </div>
-      </div>
-      <p style="font-size:0.9rem; color:#94a3b8; margin: 12px 0 16px;">
-        Public verification manifest: Verified details are confirmed directly with the business owner.
-      </p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
-        <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid ${confirmedSet?.has("business_name") ? "rgba(16,185,129,0.4)" : "rgba(229,169,59,0.4)"};">
-          <small style="color:#94a3b8; display:block;">Identity</small>
-          <strong>${escapeHtml(businessName)}</strong>
-          <span style="display:block; font-size:0.75rem; color:${confirmedSet?.has("business_name") ? "#10b981" : "#e5a93b"};">${confirmedSet?.has("business_name") ? "✓ Verified" : "⚠️ Pending"}</span>
-        </div>
-        <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid ${confirmedSet?.has("category") ? "rgba(16,185,129,0.4)" : "rgba(229,169,59,0.4)"};">
-          <small style="color:#94a3b8; display:block;">Category</small>
-          <strong>${escapeHtml(category)}</strong>
-          <span style="display:block; font-size:0.75rem; color:${confirmedSet?.has("category") ? "#10b981" : "#e5a93b"};">${confirmedSet?.has("category") ? "✓ Verified" : "⚠️ Pending"}</span>
-        </div>
-        <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid ${confirmedSet?.has("location") ? "rgba(16,185,129,0.4)" : "rgba(229,169,59,0.4)"};">
-          <small style="color:#94a3b8; display:block;">Location</small>
-          <strong>${escapeHtml(location)}</strong>
-          <span style="display:block; font-size:0.75rem; color:${confirmedSet?.has("location") ? "#10b981" : "#e5a93b"};">${confirmedSet?.has("location") ? "✓ Verified" : "⚠️ Pending"}</span>
-        </div>
-        <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid ${confirmedSet?.has("hours") ? "rgba(16,185,129,0.4)" : "rgba(229,169,59,0.4)"};">
-          <small style="color:#94a3b8; display:block;">Schedule</small>
-          <strong>${escapeHtml(hours)}</strong>
-          <span style="display:block; font-size:0.75rem; color:${confirmedSet?.has("hours") ? "#10b981" : "#e5a93b"};">${confirmedSet?.has("hours") ? "✓ Verified" : "⚠️ Estimated"}</span>
-        </div>
-        <div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:8px; border:1px solid ${confirmedSet?.has("contact") && contact ? "rgba(16,185,129,0.4)" : "rgba(229,169,59,0.4)"};">
-          <small style="color:#94a3b8; display:block;">Direct Comms</small>
-          <strong>${escapeHtml(contact || "Available on request")}</strong>
-          <span style="display:block; font-size:0.75rem; color:${confirmedSet?.has("contact") && contact ? "#10b981" : "#e5a93b"};">${confirmedSet?.has("contact") && contact ? "✓ Verified" : "⚠️ Pending"}</span>
-        </div>
-      </div>
-    </div>`;
-
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -479,7 +451,6 @@ function WebsitePreview({
     ${industryHtml}
     <h2>Capabilities & Services</h2>
     ${services.map((s) => `<div class="card"><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.description)}</p></div>`).join("")}
-    ${trustManifestHtml}
     <div class="card" id="contact">
       <h2>Visit & Contact Details</h2>
       <p>📍 <strong>Location:</strong> ${escapeHtml(location)}</p>
@@ -594,10 +565,10 @@ Built with MakeSite AI Engine.
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast("✓ ZIP package exported successfully!");
+      showToast("ZIP downloaded.");
     } catch (err) {
       console.error("ZIP export failed:", err);
-      alert("Export failed. You can also use 'Copy HTML' to copy the code directly.");
+      showToast("Download failed. Try Copy HTML instead.");
     } finally {
       setDownloading(false);
     }
@@ -616,7 +587,7 @@ Built with MakeSite AI Engine.
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast("✓ Saved standalone index.html");
+      showToast("index.html downloaded.");
     } catch (err) {
       console.error("HTML download failed:", err);
     }
@@ -627,9 +598,7 @@ Built with MakeSite AI Engine.
     try {
       const htmlContent = await getOrFetchHtml();
       await navigator.clipboard.writeText(htmlContent);
-      setCopiedToast(true);
-      setTimeout(() => setCopiedToast(false), 2500);
-      showToast("✓ Standalone HTML copied to clipboard!");
+      showToast("HTML copied to clipboard.");
     } catch (err) {
       console.error("Copy failed:", err);
     }
@@ -685,698 +654,546 @@ Built with MakeSite AI Engine.
     }, 150);
   };
 
-  return (
-    <div className={`preview-viewport-shell ${isEditing ? "is-editing-mode" : ""}`}>
-      {/* ============================================================
-          TOP CONTROL TOOLBAR
-      ============================================================ */}
-      <header className="preview-top-toolbar">
-        <div className="toolbar-left">
-          <button className="tb-btn tb-back" onClick={onBack} title="Return to template picker">
-            <span>←</span> Back to Templates
+  const handleTemplateChange = (id) => {
+    setActiveTemplate(id);
+    onTemplateChange?.(id);
+  };
+
+  const runExport = (fn) => {
+    setExportOpen(false);
+    fn();
+  };
+
+  const codePreview = viewMode === "code" ? getCompleteHtml() : "";
+
+  const skinProps = {
+    templateId: activeTemplate,
+    businessName,
+    category,
+    location,
+    hours,
+    contact,
+    heroTitle,
+    heroDesc,
+    aboutText,
+    cta,
+    services,
+    features,
+    faqs,
+    industry,
+    onContactClick: handleContactClick,
+    onNavigateToSection: handleScrollToTarget,
+    isEditing,
+    onUpdateDataField: handleUpdateDataField,
+    onUpdateContentField: handleUpdateContentField,
+    onUpdateService: handleUpdateService,
+    onUpdateFeature: handleUpdateFeature,
+    onUpdateFaq: handleUpdateFaq,
+    onFocusField: handleFocusFieldFromCanvas,
+  };
+
+  const renderSuggestions = (field) =>
+    polishResult?.field === field && (
+      <div className="suggest">
+        <div className="suggest-head">
+          <span>
+            <Icon name="sparkles" size={13} /> Suggestions
+          </span>
+          <button type="button" className="link-btn" onClick={() => setPolishResult(null)}>
+            Dismiss
           </button>
+        </div>
+        {polishResult.suggestions.map((sug, i) => (
+          <button
+            key={i}
+            type="button"
+            className="suggest-item reveal"
+            style={{ "--i": i }}
+            onClick={() => applyPolishSuggestion(field, sug)}
+          >
+            {sug}
+          </button>
+        ))}
+      </div>
+    );
 
-          <div className="tb-divider"></div>
+  const polishButton = (field, value, tone) => (
+    <button
+      type="button"
+      className="polish-btn"
+      onClick={() => handleAiPolish(field, value, tone)}
+      disabled={polishingField === field}
+    >
+      {polishingField === field ? <span className="spinner" /> : <Icon name="sparkles" size={13} />}
+      {polishingField === field ? "Rewriting…" : "Rewrite"}
+    </button>
+  );
 
-          <div className="tb-studio-brand">
-            <img src="/logo-dark.png" alt="MakeSite Studio" className="tb-studio-logo" />
-          </div>
-
-          <div className="tb-divider"></div>
-
-          {/* Template Switcher Dropdown */}
-          <div className="tb-template-select-wrap">
-            <span className="tb-label">Theme:</span>
+  return (
+    <div className={`editor-shell ${isEditing ? "is-editing-mode" : ""}`}>
+      {/* ---------------- Toolbar ---------------- */}
+      <header className="editor-toolbar">
+        <div className="tb-group">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} title="Back to designs">
+            <Icon name="arrowLeft" /> <span className="tb-hide">Designs</span>
+          </button>
+          <img src={logoImg} alt="MakeSite" className="tb-logo" />
+          <label className="tb-select">
+            <span className="sr-only">Design</span>
             <select
               value={activeTemplate}
-              onChange={(e) => setActiveTemplate(e.target.value)}
-              className="tb-template-dropdown"
+              onChange={(e) => handleTemplateChange(e.target.value)}
               id="preview-template-dropdown"
             >
               {TEMPLATE_OPTIONS.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.icon} {t.name}
+                  {t.name}
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="tb-divider"></div>
-
-          {/* EDIT MODE TOGGLE BUTTON */}
-          <button
-            className={`tb-btn tb-edit-toggle ${isEditing ? "active" : ""}`}
-            onClick={() => setIsEditing(!isEditing)}
-            title={isEditing ? "Close visual editor and view website" : "Edit website text, services, and brand details"}
-            id="toggle-edit-mode-btn"
-          >
-            {isEditing ? (
-              <>
-                <span className="tb-edit-dot">●</span>
-                <span>👁️ Close Editor</span>
-              </>
-            ) : (
-              <>
-                <span>✏️ Edit Website</span>
-              </>
-            )}
-          </button>
+          </label>
         </div>
 
-        {/* Center: Device Viewport Switcher */}
-        <div className="toolbar-center">
-          <div className="device-pills">
-            <button
-              className={`device-btn ${deviceMode === "desktop" ? "active" : ""}`}
-              onClick={() => setDeviceMode("desktop")}
-              title="Desktop Fullscreen View"
-            >
-              🖥️ <span className="device-label">Desktop</span>
-            </button>
-            <button
-              className={`device-btn ${deviceMode === "tablet" ? "active" : ""}`}
-              onClick={() => setDeviceMode("tablet")}
-              title="Tablet 768px View"
-            >
-              📱 <span className="device-label">Tablet</span>
-            </button>
-            <button
-              className={`device-btn ${deviceMode === "mobile" ? "active" : ""}`}
-              onClick={() => setDeviceMode("mobile")}
-              title="Mobile 390px View"
-            >
-              📲 <span className="device-label">Mobile</span>
-            </button>
+        <div className="tb-group tb-center">
+          <div className="segmented" aria-label="Device size">
+            {DEVICE_OPTIONS.map(([id, label, icon]) => (
+              <button
+                key={id}
+                type="button"
+                className={deviceMode === id ? "active" : ""}
+                onClick={() => setDeviceMode(id)}
+                aria-label={label}
+                title={label}
+              >
+                <Icon name={icon} />
+              </button>
+            ))}
           </div>
-
-          {/* Toggle between Screen View (scroll inside phone/tablet) and Full Page View */}
-          {deviceMode !== "desktop" && (
-            <div className="frame-scroll-pills" title="Switch between realistic device screen and unrolled page">
+          {deviceMode !== "desktop" && viewMode === "preview" && (
+            <div className="segmented" aria-label="Frame">
               <button
                 type="button"
-                className={`frame-scroll-btn ${frameScrollMode === "screen" ? "active" : ""}`}
+                className={frameScrollMode === "screen" ? "active" : ""}
                 onClick={() => setFrameScrollMode("screen")}
-                title="Scroll inside device screen"
+                title="Scroll inside the device screen"
               >
-                📱 Screen
+                Screen
               </button>
               <button
                 type="button"
-                className={`frame-scroll-btn ${frameScrollMode === "full" ? "active" : ""}`}
+                className={frameScrollMode === "full" ? "active" : ""}
                 onClick={() => setFrameScrollMode("full")}
-                title="View full continuous unrolled page"
+                title="Show the whole page"
               >
-                📜 Full Page
+                Full page
               </button>
             </div>
           )}
-
-          <div className="view-mode-toggle">
+          <div className="segmented" aria-label="View">
             <button
-              className={`view-btn ${viewMode === "preview" ? "active" : ""}`}
+              type="button"
+              className={viewMode === "preview" ? "active" : ""}
               onClick={() => setViewMode("preview")}
+              aria-label="Preview"
+              title="Preview"
             >
-              Preview
+              <Icon name="eye" />
             </button>
             <button
-              className={`view-btn ${viewMode === "code" ? "active" : ""}`}
+              type="button"
+              className={viewMode === "code" ? "active" : ""}
               onClick={() => setViewMode("code")}
+              aria-label="HTML code"
+              title="HTML code"
             >
-              Code
+              <Icon name="code" />
             </button>
           </div>
         </div>
 
-        {/* Right: Export & Copy Actions */}
-        <div className="toolbar-right">
-          {isEditing && (
+        <div className="tb-group tb-right">
+          <button
+            type="button"
+            className={`btn btn-sm ${isEditing ? "btn-primary" : ""}`}
+            onClick={() => setIsEditing(!isEditing)}
+            id="toggle-edit-mode-btn"
+          >
+            <Icon name={isEditing ? "check" : "pencil"} />
+            {isEditing ? "Done" : "Edit text"}
+          </button>
+
+          {user && onOpenHistoryModal && (
             <button
-              className="tb-btn tb-reset"
-              onClick={handleResetToOriginal}
-              title="Revert all changes back to initial AI generation"
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onOpenHistoryModal}
+              id="tb-history-btn"
+              aria-label="Saved websites"
+              title="Saved websites"
             >
-              ↺ Reset
+              <Icon name="folder" />
             </button>
           )}
 
-          <button className="tb-btn tb-copy" onClick={handleCopyCode} title="Copy standalone HTML">
-            📋 Copy HTML
-          </button>
-
-          <button className="tb-btn tb-html" onClick={handleDownloadHtml} title="Save single .html file">
-            ↓ .HTML
-          </button>
-
           <button
-            className="tb-btn tb-download-zip"
-            onClick={handleDownloadZip}
-            disabled={downloading}
-            id="download-website-zip-btn"
+            type="button"
+            className={`btn btn-sm ${user && isProjectSaved ? "is-saved" : ""}`}
+            onClick={onSaveCurrentProject}
+            disabled={Boolean(user) && isProjectSaved}
+            id="tb-save-project-btn"
           >
-            {downloading ? "Packaging..." : "↓ Download ZIP"}
+            <Icon name={user && isProjectSaved ? "check" : "save"} />
+            {user && isProjectSaved ? "Saved" : "Save"}
           </button>
+
+          <div className="export" ref={exportRef}>
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              onClick={() => setExportOpen((v) => !v)}
+              aria-expanded={exportOpen}
+              aria-haspopup="menu"
+              disabled={downloading}
+              id="download-website-zip-btn"
+            >
+              {downloading ? <span className="spinner" /> : <Icon name="download" />}
+              {downloading ? "Packaging…" : "Download"}
+            </button>
+            {exportOpen && (
+              <div className="export-menu" role="menu">
+                <button type="button" role="menuitem" onClick={() => runExport(handleDownloadHtml)}>
+                  <Icon name="file" size={18} />
+                  <span>
+                    <strong>HTML file</strong>
+                    <small>One index.html, ready to upload</small>
+                  </span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => runExport(handleDownloadZip)}>
+                  <Icon name="archive" size={18} />
+                  <span>
+                    <strong>ZIP package</strong>
+                    <small>index.html plus a README</small>
+                  </span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => runExport(handleCopyCode)}>
+                  <Icon name="copy" size={18} />
+                  <span>
+                    <strong>Copy HTML</strong>
+                    <small>Paste into any host or CMS</small>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Copy / Action Toast Alert */}
-      {(copiedToast || toastMessage) && (
-        <div className="copy-toast-banner">
-          {toastMessage || "✓ Standalone HTML copied to clipboard!"}
+      {toastMessage && (
+        <div className="toast" role="status">
+          {toastMessage}
         </div>
       )}
 
-      {/* ============================================================
-          MAIN WORKSPACE LAYOUT (SIDEBAR EDITOR + PREVIEW CANVAS)
-      ============================================================ */}
-      <div className={`preview-workspace-layout ${isEditing ? "editor-open" : ""}`}>
-        {/* ============================================================
-            CUSTOMIZER & CONTENT EDITOR SIDEBAR (When Edit Mode Active)
-        ============================================================ */}
+      {/* ---------------- Workspace ---------------- */}
+      <div className="editor-workspace">
         {isEditing && (
-          <aside className="site-editor-sidebar" id="site-editor-sidebar">
-            <div className="editor-sidebar-header">
-              <div className="editor-title-wrap">
-                <h3>✏️ Website Editor</h3>
-                <span className="live-sync-indicator">
-                  <span className="live-pulse-dot"></span> Live Sync
-                </span>
+          <aside className="editor-panel" id="site-editor-sidebar">
+            <div className="editor-panel-head">
+              <div>
+                <h2>Edit text</h2>
+                <p className="editor-panel-hint">Changes appear live. You can also click text on the page.</p>
               </div>
-              <div className="editor-quick-actions">
-                <button
-                  type="button"
-                  className="editor-btn-secondary"
-                  onClick={handleResetToOriginal}
-                  title="Revert all fields back to initial AI generated content"
-                >
-                  ↺ Reset
-                </button>
-                <button
-                  type="button"
-                  className="editor-btn-primary"
-                  onClick={() => setIsEditing(false)}
-                  title="Finish editing"
-                >
-                  ✓ Done
-                </button>
-              </div>
-            </div>
-
-            {/* Navigation Tabs */}
-            <div className="editor-nav-tabs">
-              <button
-                type="button"
-                className={`tab-btn ${activeEditorTab === "hero" ? "active" : ""}`}
-                onClick={() => setActiveEditorTab("hero")}
-              >
-                🏷️ Hero & Brand
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeEditorTab === "about" ? "active" : ""}`}
-                onClick={() => setActiveEditorTab("about")}
-              >
-                📖 About
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeEditorTab === "services" ? "active" : ""}`}
-                onClick={() => setActiveEditorTab("services")}
-              >
-                ⚡ Services ({services.length})
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeEditorTab === "features" ? "active" : ""}`}
-                onClick={() => setActiveEditorTab("features")}
-              >
-                ✨ Highlights & FAQs
-              </button>
-              <button
-                type="button"
-                className={`tab-btn ${activeEditorTab === "contact" ? "active" : ""}`}
-                onClick={() => setActiveEditorTab("contact")}
-              >
-                📍 Contact & Hours
+              <button type="button" className="btn btn-ghost btn-sm" onClick={handleResetToOriginal} title="Undo all edits">
+                <Icon name="rotate" /> Reset
               </button>
             </div>
 
-            {/* Editor Scrollable Body */}
-            <div className="editor-scroll-body">
-              {/* ------------------------------------
-                  TAB 1: HERO & BRAND
-              ------------------------------------ */}
+            <nav className="editor-tabs" role="tablist">
+              {EDITOR_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeEditorTab === t.id}
+                  className={activeEditorTab === t.id ? "active" : ""}
+                  onClick={() => setActiveEditorTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+
+            <div className="editor-body" key={activeEditorTab}>
               {activeEditorTab === "hero" && (
-                <div className="editor-tab-pane">
-                  <div className="editor-field-card">
-                    <h4>Brand Identity</h4>
-
-                    <div className="editor-input-group">
-                      <label htmlFor="edit-business-name">Official Business Name</label>
-                      <input
-                        id="edit-business-name"
-                        type="text"
-                        value={businessName}
-                        onChange={(e) => handleUpdateDataField("business_name", e.target.value)}
-                        placeholder="e.g. Bean & Bloom Coffee"
-                      />
-                    </div>
-
-                    <div className="editor-input-group">
-                      <label htmlFor="edit-category">Category / Industry Tag</label>
-                      <input
-                        id="edit-category"
-                        type="text"
-                        value={category}
-                        onChange={(e) => handleUpdateDataField("category", e.target.value)}
-                        placeholder="e.g. Artisan Cafe & Roastery"
-                      />
-                    </div>
+                <>
+                  <div className="field reveal">
+                    <label htmlFor="edit-business-name">Business name</label>
+                    <input
+                      id="edit-business-name"
+                      className="input"
+                      type="text"
+                      value={businessName}
+                      onChange={(e) => handleUpdateDataField("business_name", e.target.value)}
+                    />
                   </div>
-
-                  <div className="editor-field-card">
-                    <div className="field-card-header">
-                      <h4>Hero Section Headline</h4>
-                      <button
-                        type="button"
-                        className="btn-ai-polish"
-                        onClick={() => handleAiPolish("hero_title", heroTitle, "punchy, memorable, and modern")}
-                        disabled={polishingField === "hero_title"}
-                      >
-                        {polishingField === "hero_title" ? "✨ Polishing..." : "✨ AI Polish"}
-                      </button>
-                    </div>
-
-                    <div className="editor-input-group">
-                      <input
-                        id="edit-hero-title"
-                        type="text"
-                        value={heroTitle}
-                        onChange={(e) => handleUpdateContentField("hero_title", e.target.value)}
-                        placeholder="e.g. Handcrafted Espresso & Organic Artisan Pastries"
-                      />
-                    </div>
-
-                    {polishResult && polishResult.field === "hero_title" && (
-                      <div className="ai-suggestions-panel">
-                        <span className="suggestions-badge">✨ AI Suggestions</span>
-                        <div className="suggestions-list">
-                          {polishResult.suggestions.map((sug, sIdx) => (
-                            <div key={sIdx} className="suggestion-item" onClick={() => applyPolishSuggestion("hero_title", sug)}>
-                              <span>{sug}</span>
-                              <button type="button" className="btn-apply-suggestion">Use</button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="field-card-header" style={{ marginTop: "16px" }}>
-                      <h4>Hero Subtitle / Description</h4>
-                      <button
-                        type="button"
-                        className="btn-ai-polish"
-                        onClick={() => handleAiPolish("hero_description", heroDesc, "compelling value proposition")}
-                        disabled={polishingField === "hero_description"}
-                      >
-                        {polishingField === "hero_description" ? "✨ Polishing..." : "✨ AI Polish"}
-                      </button>
-                    </div>
-
-                    <div className="editor-input-group">
-                      <textarea
-                        id="edit-hero-desc"
-                        rows={3}
-                        value={heroDesc}
-                        onChange={(e) => handleUpdateContentField("hero_description", e.target.value)}
-                        placeholder="e.g. Delivering trusted, top-tier solutions designed to exceed your expectations."
-                      />
-                    </div>
-
-                    {polishResult && polishResult.field === "hero_description" && (
-                      <div className="ai-suggestions-panel">
-                        <span className="suggestions-badge">✨ AI Suggestions</span>
-                        <div className="suggestions-list">
-                          {polishResult.suggestions.map((sug, sIdx) => (
-                            <div key={sIdx} className="suggestion-item" onClick={() => applyPolishSuggestion("hero_description", sug)}>
-                              <span>{sug}</span>
-                              <button type="button" className="btn-apply-suggestion">Use</button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="editor-input-group" style={{ marginTop: "16px" }}>
-                      <label htmlFor="edit-hero-cta">CTA Button Text (Informational)</label>
-                      <input
-                        id="edit-hero-cta"
-                        type="text"
-                        value={cta}
-                        onChange={(e) => handleUpdateContentField("cta", e.target.value)}
-                        placeholder="e.g. Connect With Our Team"
-                      />
-                      <small className="field-hint">Smoothly scrolls visitors directly to contact & hours.</small>
-                    </div>
+                  <div className="field reveal" style={{ "--i": 1 }}>
+                    <label htmlFor="edit-category">Type of business</label>
+                    <input
+                      id="edit-category"
+                      className="input"
+                      type="text"
+                      value={category}
+                      onChange={(e) => handleUpdateDataField("category", e.target.value)}
+                    />
                   </div>
-                </div>
+                  <div className="field reveal" style={{ "--i": 2 }}>
+                    <div className="field-row">
+                      <label htmlFor="edit-hero-title">Headline</label>
+                      {polishButton("hero_title", heroTitle, "punchy, memorable, and modern")}
+                    </div>
+                    <input
+                      id="edit-hero-title"
+                      className="input"
+                      type="text"
+                      value={heroTitle}
+                      onChange={(e) => handleUpdateContentField("hero_title", e.target.value)}
+                    />
+                    {renderSuggestions("hero_title")}
+                  </div>
+                  <div className="field reveal" style={{ "--i": 3 }}>
+                    <div className="field-row">
+                      <label htmlFor="edit-hero-desc">Intro text</label>
+                      {polishButton("hero_description", heroDesc, "compelling value proposition")}
+                    </div>
+                    <textarea
+                      id="edit-hero-desc"
+                      className="textarea"
+                      rows={3}
+                      value={heroDesc}
+                      onChange={(e) => handleUpdateContentField("hero_description", e.target.value)}
+                    />
+                    {renderSuggestions("hero_description")}
+                  </div>
+                  <div className="field reveal" style={{ "--i": 4 }}>
+                    <label htmlFor="edit-hero-cta">Button text</label>
+                    <input
+                      id="edit-hero-cta"
+                      className="input"
+                      type="text"
+                      value={cta}
+                      onChange={(e) => handleUpdateContentField("cta", e.target.value)}
+                    />
+                    <small className="field-hint">The button scrolls visitors to your contact details.</small>
+                  </div>
+                </>
               )}
 
-              {/* ------------------------------------
-                  TAB 2: ABOUT STORY
-              ------------------------------------ */}
               {activeEditorTab === "about" && (
-                <div className="editor-tab-pane">
-                  <div className="editor-field-card">
-                    <div className="field-card-header">
-                      <h4>Business Story & Mission</h4>
-                      <button
-                        type="button"
-                        className="btn-ai-polish"
-                        onClick={() => handleAiPolish("about", aboutText, "warm, authentic, and trust-building")}
-                        disabled={polishingField === "about"}
-                      >
-                        {polishingField === "about" ? "✨ Polishing..." : "✨ AI Polish"}
-                      </button>
-                    </div>
-
-                    <div className="editor-input-group">
-                      <textarea
-                        id="edit-about-text"
-                        rows={6}
-                        value={aboutText}
-                        onChange={(e) => handleUpdateContentField("about", e.target.value)}
-                        placeholder="Tell your story, your commitment to quality, and community trust..."
-                      />
-                    </div>
-
-                    {polishResult && polishResult.field === "about" && (
-                      <div className="ai-suggestions-panel">
-                        <span className="suggestions-badge">✨ AI Suggestions</span>
-                        <div className="suggestions-list">
-                          {polishResult.suggestions.map((sug, sIdx) => (
-                            <div key={sIdx} className="suggestion-item" onClick={() => applyPolishSuggestion("about", sug)}>
-                              <span>{sug}</span>
-                              <button type="button" className="btn-apply-suggestion">Use</button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                <div className="field reveal">
+                  <div className="field-row">
+                    <label htmlFor="edit-about-text">About your business</label>
+                    {polishButton("about", aboutText, "warm, authentic, and trust-building")}
                   </div>
+                  <textarea
+                    id="edit-about-text"
+                    className="textarea"
+                    rows={8}
+                    value={aboutText}
+                    onChange={(e) => handleUpdateContentField("about", e.target.value)}
+                  />
+                  {renderSuggestions("about")}
                 </div>
               )}
 
-              {/* ------------------------------------
-                  TAB 3: SERVICES
-              ------------------------------------ */}
               {activeEditorTab === "services" && (
-                <div className="editor-tab-pane">
-                  <div className="pane-header-row">
-                    <h4>Service Capabilities ({services.length})</h4>
-                    <button type="button" className="btn-add-item-sm" onClick={handleAddService}>
-                      + Add Service
-                    </button>
-                  </div>
-
-                  <div className="services-edit-stack">
-                    {services.map((svc, idx) => (
-                      <div key={idx} className="service-edit-card" id={`edit-service-card-${idx}`}>
-                        <div className="service-card-top-bar">
-                          <span className="card-number-badge">#{idx + 1}</span>
-                          <button
-                            type="button"
-                            className="btn-card-delete"
-                            onClick={() => handleDeleteService(idx)}
-                            title="Remove this service"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-
-                        <div className="editor-input-group">
-                          <label>Service Title</label>
-                          <input
-                            type="text"
-                            value={svc.name || ""}
-                            onChange={(e) => handleUpdateService(idx, "name", e.target.value)}
-                            placeholder="e.g. Espresso Crafting"
-                          />
-                        </div>
-
-                        <div className="editor-input-group" style={{ marginTop: "10px" }}>
-                          <label>Service Description</label>
-                          <textarea
-                            rows={2}
-                            value={svc.description || ""}
-                            onChange={(e) => handleUpdateService(idx, "description", e.target.value)}
-                            placeholder="Explain the offering and customer benefit..."
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button type="button" className="btn-add-item-full" onClick={handleAddService}>
-                    + Add Another Service
-                  </button>
-                </div>
+                <ItemList
+                  title="Services"
+                  items={services}
+                  primaryKey="name"
+                  secondaryKey="description"
+                  primaryLabel="Name"
+                  secondaryLabel="Description"
+                  idPrefix="edit-service-card"
+                  onChange={handleUpdateService}
+                  onAdd={handleAddService}
+                  onDelete={handleDeleteService}
+                  addLabel="Add service"
+                />
               )}
 
-              {/* ------------------------------------
-                  TAB 4: HIGHLIGHTS & FAQS
-              ------------------------------------ */}
               {activeEditorTab === "features" && (
-                <div className="editor-tab-pane">
-                  {/* Features / Why Choose Us */}
-                  <div className="pane-header-row">
-                    <h4>Why Choose Us ({features.length})</h4>
-                    <button type="button" className="btn-add-item-sm" onClick={handleAddFeature}>
-                      + Add Highlight
-                    </button>
-                  </div>
-
-                  <div className="features-edit-stack">
-                    {features.map((feat, fIdx) => (
-                      <div key={fIdx} className="feature-edit-card" id={`edit-feature-card-${fIdx}`}>
-                        <div className="service-card-top-bar">
-                          <span className="card-number-badge">Highlight #{fIdx + 1}</span>
-                          <button
-                            type="button"
-                            className="btn-card-delete"
-                            onClick={() => handleDeleteFeature(fIdx)}
-                            title="Remove highlight"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={feat.title || ""}
-                          onChange={(e) => handleUpdateFeature(fIdx, "title", e.target.value)}
-                          placeholder="Headline (e.g. Trusted Reliability)"
-                        />
-                        <textarea
-                          rows={2}
-                          style={{ marginTop: "8px" }}
-                          value={feat.description || ""}
-                          onChange={(e) => handleUpdateFeature(fIdx, "description", e.target.value)}
-                          placeholder="Description..."
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* FAQs */}
-                  <div className="pane-header-row" style={{ marginTop: "24px" }}>
-                    <h4>Frequently Asked Questions ({faqs.length})</h4>
-                    <button type="button" className="btn-add-item-sm" onClick={handleAddFaq}>
-                      + Add FAQ
-                    </button>
-                  </div>
-
-                  <div className="faqs-edit-stack">
-                    {faqs.map((faq, qIdx) => (
-                      <div key={qIdx} className="faq-edit-card" id={`edit-faq-card-${qIdx}`}>
-                        <div className="service-card-top-bar">
-                          <span className="card-number-badge">FAQ #{qIdx + 1}</span>
-                          <button
-                            type="button"
-                            className="btn-card-delete"
-                            onClick={() => handleDeleteFaq(qIdx)}
-                            title="Remove FAQ"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={faq.question || ""}
-                          onChange={(e) => handleUpdateFaq(qIdx, "question", e.target.value)}
-                          placeholder="Question..."
-                        />
-                        <textarea
-                          rows={2}
-                          style={{ marginTop: "8px" }}
-                          value={faq.answer || ""}
-                          onChange={(e) => handleUpdateFaq(qIdx, "answer", e.target.value)}
-                          placeholder="Helpful answer..."
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <>
+                  <ItemList
+                    title="Why choose us"
+                    items={features}
+                    primaryKey="title"
+                    secondaryKey="description"
+                    primaryLabel="Title"
+                    secondaryLabel="Description"
+                    idPrefix="edit-feature-card"
+                    onChange={handleUpdateFeature}
+                    onAdd={handleAddFeature}
+                    onDelete={handleDeleteFeature}
+                    addLabel="Add highlight"
+                  />
+                  <ItemList
+                    title="Questions & answers"
+                    items={faqs}
+                    primaryKey="question"
+                    secondaryKey="answer"
+                    primaryLabel="Question"
+                    secondaryLabel="Answer"
+                    idPrefix="edit-faq-card"
+                    onChange={handleUpdateFaq}
+                    onAdd={handleAddFaq}
+                    onDelete={handleDeleteFaq}
+                    addLabel="Add question"
+                  />
+                </>
               )}
 
-              {/* ------------------------------------
-                  TAB 5: CONTACT & HOURS
-              ------------------------------------ */}
               {activeEditorTab === "contact" && (
-                <div className="editor-tab-pane">
-                  <div className="editor-field-card">
-                    <h4>Location & Operating Schedule</h4>
-
-                    <div className="editor-input-group">
-                      <label htmlFor="edit-location">Physical Location / Operating Area</label>
-                      <input
-                        id="edit-location"
-                        type="text"
-                        value={location}
-                        onChange={(e) => handleUpdateDataField("location", e.target.value)}
-                        placeholder="e.g. Bandra West, Mumbai"
-                      />
-                    </div>
-
-                    <div className="editor-input-group" style={{ marginTop: "14px" }}>
-                      <label htmlFor="edit-hours">Operating Hours & Schedule</label>
-                      <input
-                        id="edit-hours"
-                        type="text"
-                        value={hours}
-                        onChange={(e) => handleUpdateDataField("hours", e.target.value)}
-                        placeholder="e.g. Mon - Sat: 9:00 AM - 9:00 PM"
-                      />
-                    </div>
-
-                    <div className="editor-input-group" style={{ marginTop: "14px" }}>
-                      <label htmlFor="edit-contact">Direct Contact (Compulsory on Site)</label>
-                      <input
-                        id="edit-contact"
-                        type="text"
-                        value={contact}
-                        onChange={(e) => handleUpdateDataField("contact", e.target.value)}
-                        placeholder="e.g. +91 9876543210 or hello@brand.com"
-                      />
-                      <small className="field-hint">Visitors can copy this with one tap on the site.</small>
-                    </div>
+                <>
+                  <div className="field reveal">
+                    <label htmlFor="edit-location">Address or area</label>
+                    <input
+                      id="edit-location"
+                      className="input"
+                      type="text"
+                      value={location}
+                      onChange={(e) => handleUpdateDataField("location", e.target.value)}
+                    />
                   </div>
-                </div>
+                  <div className="field reveal" style={{ "--i": 1 }}>
+                    <label htmlFor="edit-hours">Opening hours</label>
+                    <input
+                      id="edit-hours"
+                      className="input"
+                      type="text"
+                      value={hours}
+                      onChange={(e) => handleUpdateDataField("hours", e.target.value)}
+                      placeholder="Mon–Sat, 9 AM – 9 PM"
+                    />
+                  </div>
+                  <div className="field reveal" style={{ "--i": 2 }}>
+                    <label htmlFor="edit-contact">Phone or email</label>
+                    <input
+                      id="edit-contact"
+                      className="input"
+                      type="text"
+                      value={contact}
+                      onChange={(e) => handleUpdateDataField("contact", e.target.value)}
+                    />
+                    <small className="field-hint">Required. Visitors can copy it with one tap.</small>
+                  </div>
+                </>
               )}
             </div>
           </aside>
         )}
 
-        {/* ============================================================
-            MAIN PREVIEW CANVAS AREA
-        ============================================================ */}
-        <main className={`preview-canvas-container mode-${deviceMode} ${isEditing ? "with-sidebar-open" : ""}`}>
+        <main className={`preview-canvas-container mode-${deviceMode}`}>
           {viewMode === "code" ? (
-            <div className="code-viewer-panel">
-              <div className="code-viewer-header">
-                <span>Standalone Production HTML ({serverHtml.length} characters)</span>
-                <button className="tb-btn tb-copy-small" onClick={handleCopyCode}>
-                  Copy Entire Code
+            <div className="code-panel reveal">
+              <div className="code-panel-head">
+                <span>index.html · {codePreview.length.toLocaleString()} characters</span>
+                <button type="button" className="btn btn-sm" onClick={handleCopyCode}>
+                  <Icon name="copy" /> Copy
                 </button>
               </div>
-              <pre className="code-viewer-content">
-                <code>{getCompleteHtml()}</code>
+              <pre className="code-panel-body">
+                <code>{codePreview}</code>
               </pre>
             </div>
           ) : deviceMode === "desktop" ? (
-            <div className="device-frame device-frame-desktop">
-              {/* Direct Desktop Render: Fully unconstrained, natural canvas scrolling */}
+            <div className="device-frame device-frame-desktop" key="desktop">
               <div className={`rendered-website template-skin-${activeTemplate} ${isEditing ? "live-editing-active" : ""}`}>
-                {renderTemplateSkin({
-                  templateId: activeTemplate,
-                  businessName,
-                  category,
-                  location,
-                  hours,
-                  contact,
-                  heroTitle,
-                  heroDesc,
-                  aboutText,
-                  cta,
-                  services,
-                  features,
-                  faqs,
-                  onContactClick: handleContactClick,
-                  onNavigateToSection: handleScrollToTarget,
-                  isEditing,
-                  onUpdateDataField: handleUpdateDataField,
-                  onUpdateContentField: handleUpdateContentField,
-                  onUpdateService: handleUpdateService,
-                  onUpdateFeature: handleUpdateFeature,
-                  onUpdateFaq: handleUpdateFaq,
-                  onFocusField: handleFocusFieldFromCanvas,
-                })}
+                {renderTemplateSkin(skinProps)}
               </div>
             </div>
           ) : (
-            <div className={`device-frame device-frame-${deviceMode} frame-${frameScrollMode}`}>
+            <div className={`device-frame device-frame-${deviceMode} frame-${frameScrollMode}`} key={deviceMode}>
               <div className="device-notch-bar">
-                <span className="notch-camera"></span>
-                <span className="notch-speaker"></span>
-                <span className="notch-label">
-                  {deviceMode === "mobile" ? "📱 Mobile 390px" : "📱 Tablet 768px"}
-                  {frameScrollMode === "screen" ? " • Scroll Inside" : " • Full Length"}
-                </span>
+                <span className="notch-speaker" />
               </div>
-
-              {/* Template Render Container with inner screen scrollbox (for mobile and tablet) */}
               <div
                 className="device-screen-scrollbox"
                 id="device-screen-scrollbox"
                 tabIndex={0}
                 role="region"
-                aria-label={`${deviceMode} website preview`}
+                aria-label={`${deviceMode} preview`}
               >
                 <div className={`rendered-website template-skin-${activeTemplate} ${isEditing ? "live-editing-active" : ""}`}>
-                  {renderTemplateSkin({
-                    templateId: activeTemplate,
-                    businessName,
-                    category,
-                    location,
-                    hours,
-                    contact,
-                    heroTitle,
-                    heroDesc,
-                    aboutText,
-                    cta,
-                    services,
-                    features,
-                    faqs,
-                    industry,
-                    confirmedFields: confirmedSet,
-                    onContactClick: handleContactClick,
-                    onNavigateToSection: handleScrollToTarget,
-                    isEditing,
-                    onUpdateDataField: handleUpdateDataField,
-                    onUpdateContentField: handleUpdateContentField,
-                    onUpdateService: handleUpdateService,
-                    onUpdateFeature: handleUpdateFeature,
-                    onUpdateFaq: handleUpdateFaq,
-                    onFocusField: handleFocusFieldFromCanvas,
-                  })}
+                  {renderTemplateSkin(skinProps)}
                 </div>
               </div>
-
               <div className="device-bottom-bar">
-                <span className="device-home-pill"></span>
+                <span className="device-home-pill" />
               </div>
             </div>
           )}
         </main>
       </div>
+    </div>
+  );
+}
+
+// Repeating editable items (services, highlights, FAQs)
+function ItemList({
+  title,
+  items,
+  primaryKey,
+  secondaryKey,
+  primaryLabel,
+  secondaryLabel,
+  idPrefix,
+  onChange,
+  onAdd,
+  onDelete,
+  addLabel,
+}) {
+  return (
+    <div className="item-list">
+      <div className="item-list-head">
+        <h3>
+          {title} <span className="muted">({items.length})</span>
+        </h3>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={onAdd}>
+          <Icon name="plus" /> {addLabel}
+        </button>
+      </div>
+      {items.map((item, idx) => (
+        <div key={idx} className="item reveal" style={{ "--i": idx }} id={`${idPrefix}-${idx}`}>
+          <div className="item-head">
+            <span className="item-num">{String(idx + 1).padStart(2, "0")}</span>
+            <button
+              type="button"
+              className="item-remove"
+              onClick={() => onDelete(idx)}
+              aria-label={`Remove ${item[primaryKey] || "item"}`}
+              title="Remove"
+            >
+              <Icon name="trash" size={14} />
+            </button>
+          </div>
+          <input
+            className="input"
+            type="text"
+            aria-label={primaryLabel}
+            placeholder={primaryLabel}
+            value={item[primaryKey] || ""}
+            onChange={(e) => onChange(idx, primaryKey, e.target.value)}
+          />
+          <textarea
+            className="textarea"
+            rows={2}
+            aria-label={secondaryLabel}
+            placeholder={secondaryLabel}
+            value={item[secondaryKey] || ""}
+            onChange={(e) => onChange(idx, secondaryKey, e.target.value)}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -1401,7 +1218,6 @@ function renderTemplateSkin(props) {
     features,
     faqs,
     industry = "general",
-    confirmedFields = new Set(),
     onContactClick,
     onNavigateToSection,
     isEditing,
@@ -1450,7 +1266,6 @@ function renderTemplateSkin(props) {
             {features && features.length > 0 && (
               <a href="#features" onClick={(e) => onNavigateToSection ? onNavigateToSection("features", e) : onContactClick(e)}>Features</a>
             )}
-            <a href="#verified-manifest" className="tpl-nav-trust-link" onClick={(e) => onNavigateToSection ? onNavigateToSection("verified-manifest", e) : onContactClick(e)}>✓ Trust Audit</a>
             <a href="#contact" className="tpl-nav-cta" onClick={onContactClick}>Contact &darr;</a>
           </div>
         </div>
@@ -1924,101 +1739,6 @@ function renderTemplateSkin(props) {
           </div>
         </section>
       )}
-
-      {/* Verified Fact Manifest & Transparency Audit */}
-      <section className="tpl-section tpl-trust-seal-bar" id="verified-manifest">
-        <div className="tpl-container">
-          <div className="trust-seal-inner">
-            <div className="seal-header">
-              <div className="seal-shield-icon">🛡️</div>
-              <div className="seal-header-text">
-                <span className="seal-eyebrow">TRANSPARENCY & DATA FIDELITY AUDIT</span>
-                <h3 className="seal-title">MakeSite Verified Trade Manifest</h3>
-              </div>
-              <div className="seal-score-pill">
-                <span className="score-dot"></span>
-                <span>
-                  {["business_name", "category", "location", "hours", "contact"].filter((f) =>
-                    Boolean(
-                      f === "business_name"
-                        ? confirmedFields?.has("business_name")
-                        : f === "category"
-                        ? confirmedFields?.has("category")
-                        : f === "location"
-                        ? confirmedFields?.has("location")
-                        : f === "hours"
-                        ? confirmedFields?.has("hours")
-                        : confirmedFields?.has("contact") && contact
-                    )
-                  ).length}{" "}
-                  / 5 Facts Verified
-                </span>
-              </div>
-            </div>
-
-            <p className="seal-description">
-              Visitors can rely on this public manifest. Green badges indicate data verified directly by the business owner; yellow badges represent estimated entries awaiting confirmation.
-            </p>
-
-            <div className="seal-badges-row">
-              <div className={`seal-badge-card ${confirmedFields?.has("business_name") ? "verified" : "unconfirmed"}`}>
-                <span className="badge-status-icon">{confirmedFields?.has("business_name") ? "✓" : "⚠️"}</span>
-                <div className="badge-details">
-                  <strong className="badge-name">Business Identity</strong>
-                  <span className="badge-val">{businessName}</span>
-                  <span className="badge-state-label">
-                    {confirmedFields?.has("business_name") ? "Verified by Owner" : "Pending Confirmation"}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`seal-badge-card ${confirmedFields?.has("category") ? "verified" : "unconfirmed"}`}>
-                <span className="badge-status-icon">{confirmedFields?.has("category") ? "✓" : "⚠️"}</span>
-                <div className="badge-details">
-                  <strong className="badge-name">Trade Classification</strong>
-                  <span className="badge-val">{category}</span>
-                  <span className="badge-state-label">
-                    {confirmedFields?.has("category") ? "Verified by Owner" : "Pending Confirmation"}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`seal-badge-card ${confirmedFields?.has("location") ? "verified" : "unconfirmed"}`}>
-                <span className="badge-status-icon">{confirmedFields?.has("location") ? "✓" : "⚠️"}</span>
-                <div className="badge-details">
-                  <strong className="badge-name">Operating Location</strong>
-                  <span className="badge-val">{location}</span>
-                  <span className="badge-state-label">
-                    {confirmedFields?.has("location") ? "Physical Geo Verified" : "Pending Confirmation"}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`seal-badge-card ${confirmedFields?.has("hours") ? "verified" : "unconfirmed"}`}>
-                <span className="badge-status-icon">{confirmedFields?.has("hours") ? "✓" : "⚠️"}</span>
-                <div className="badge-details">
-                  <strong className="badge-name">Operating Schedule</strong>
-                  <span className="badge-val">{hours}</span>
-                  <span className="badge-state-label">
-                    {confirmedFields?.has("hours") ? "Active Hours Verified" : "Estimated Schedule"}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`seal-badge-card ${confirmedFields?.has("contact") && contact ? "verified" : "unconfirmed"}`}>
-                <span className="badge-status-icon">{confirmedFields?.has("contact") && contact ? "✓" : "⚠️"}</span>
-                <div className="badge-details">
-                  <strong className="badge-name">Direct Inquiries</strong>
-                  <span className="badge-val">{contact || "Channel Pending"}</span>
-                  <span className="badge-state-label">
-                    {confirmedFields?.has("contact") && contact ? "Verified Channel Active" : "Channel Pending"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Contact Details Card */}
       <section className="tpl-section tpl-cta-section" id="contact">

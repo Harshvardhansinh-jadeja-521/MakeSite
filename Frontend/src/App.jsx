@@ -1,113 +1,133 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import "./App.css";
 
 import WebsitePreview from "./components/WebsitePreview";
 import TemplateSelector from "./components/TemplateSelector";
 import VoiceInput from "./components/VoiceInput";
-import FloatingShapes from "./components/FloatingShapes";
-import logoImg from "./assets/logo.png";
-import logoDarkImg from "./assets/logo-dark.png";
-import logoMarkImg from "./assets/logo-mark.png";
+import HistoryModal from "./components/HistoryModal";
+import AuthModal from "./components/AuthModal";
+import Icon from "./components/Icons";
+import logoImg from "./assets/logo-dark.png";
 import {
   checkHealth,
   extractBusinessInfo,
   updateBusinessInfo,
   generateWebsiteContent as apiGenerateWebsiteContent,
+  fetchCurrentUser,
+  logoutUser,
+  saveProject,
+  fetchUserProjects,
   API_BASE_URL,
 } from "./api";
 
-const questions = {
-  business_name: "What is the official name of your business?",
-  category: "What category or industry best describes your business?",
-  location: "Where is your business physically located or operating?",
-  contact: "Please enter your official business phone number or email address (Compulsory):",
+const REQUIRED_FIELDS = ["business_name", "category", "location", "contact"];
+
+const FIELDS = [
+  { key: "business_name", label: "Business name", required: true },
+  { key: "category", label: "Type of business", required: true },
+  { key: "location", label: "Location", required: true },
+  { key: "contact", label: "Phone or email", required: true },
+  { key: "hours", label: "Opening hours" },
+  { key: "owner_name", label: "Owner" },
+];
+
+const FIELD_LABEL = Object.fromEntries(FIELDS.map((f) => [f.key, f.label]));
+
+const QUESTIONS = {
+  business_name: "What's the name of your business?",
+  category: "What kind of business is it?",
+  location: "Where is it located?",
+  contact: "What phone number or email should customers use?",
 };
+
+const STEPS = ["Describe", "Review", "Design", "Edit & export"];
 
 const SAMPLE_PROMPTS = [
   {
-    label: "Artisan Cafe",
+    label: "Artisan café",
     text: "I run an artisan coffee roastery and bakery called Bean & Bloom in Bandra, Mumbai. We operate from 7:30 AM to 10:00 PM every day. We serve handcrafted espresso, single-origin pour-overs, organic sourdough croissants, and vegan pastries. Contact us at hello@beanandbloom.in.",
   },
   {
-    label: "Cyber Cafe",
+    label: "Cyber café (Hinglish)",
     text: "Mera naam Harsh hai. Mai Harsh Cyber Cafe chalata hu CG Road Ahmedabad mai. We are open 9:00 AM to 10:00 PM. Hum high-speed internet, color printing, document scanning, passport photo, aur online exam form submission services provide karte hai. Phone: +91 9876543210.",
   },
   {
-    label: "Wellness Spa",
+    label: "Wellness spa",
     text: "We run a luxury holistic wellness and Ayurvedic therapy sanctuary called Nirvana Spa in Indiranagar, Bengaluru. Open Tuesday to Sunday from 8:00 AM to 8:30 PM. We offer deep tissue massage, organic herbal facials, steam baths, and sound meditation. Reach us at booking@nirvanaspa.com.",
   },
   {
-    label: "Financial Advisory",
+    label: "Financial advisor",
     text: "Harsh Capital is a premier financial planning and wealth advisory firm located in Connaught Place, New Delhi. Open Monday to Friday 9:30 AM to 6:30 PM. We specialize in mutual fund portfolio management, tax advisory, retirement planning, and corporate insurance. Contact: contact@harshcapital.com.",
   },
 ];
 
+const FEATURES = [
+  { icon: "zap", title: "Seconds, not weeks", text: "Describe your business once. We extract the facts and write the copy." },
+  { icon: "layers", title: "Seven designs", text: "Styles tuned for cafés, clinics, shops, consultants and studios." },
+  { icon: "download", title: "Yours to keep", text: "Edit any text, then download one HTML file you can host anywhere." },
+];
+
 // ----------------------------------------------------
-// Client-side Input Validation Heuristics
+// Client-side input checks
 // Rejects keyboard mash, pure numbers, and off-topic prompts
 // ----------------------------------------------------
 function validateInputHeuristics(text) {
   const clean = text.trim();
   if (!clean) {
-    return { valid: false, error: "Please describe your business in a few sentences to get started." };
+    return { valid: false, error: "Describe your business in a few sentences to get started." };
   }
   if (clean.length < 15) {
-    return { valid: false, error: "Your description is too brief. Please share at least 2-3 sentences about your business name, what services or products you offer, and where you are located." };
+    return { valid: false, error: "That's a bit short. Add your business name, what you offer, and where you are." };
   }
-
-  // Pure numbers or punctuation
   if (/^[\d\s.,!?:;+\-()]+$/.test(clean)) {
-    return { valid: false, error: "Your input consists entirely of numbers or punctuation. Please describe your business in words (e.g., 'We operate an artisan bakery in Bandra baking fresh sourdough croissants and pour-over coffee')." };
+    return { valid: false, error: "Please describe your business in words, not just numbers." };
   }
 
-  // Keyboard walk detection
   const lower = clean.toLowerCase().replace(/[^a-z0-9]/g, "");
   const walks = ["asdfghjkl", "qwertyuiop", "zxcvbnm", "12345678", "09876543", "lkjhgfdsa", "poiuytrewq"];
-  for (const walk of walks) {
-    if (lower.includes(walk)) {
-      return { valid: false, error: "The input appears to contain keyboard mash (e.g., 'asdfghjkl'). Please provide genuine details about your business." };
-    }
+  if (walks.some((walk) => lower.includes(walk))) {
+    return { valid: false, error: "That looks like random keystrokes. Tell us about your actual business." };
   }
 
-  // Repeated character spam (e.g., 'aaaaa', 'zzzzz')
   if (/([a-zA-Z])\1{3,}/.test(clean)) {
-    return { valid: false, error: "Your description contains repeated spam characters. Please describe your actual business services or products." };
+    return { valid: false, error: "Your description has repeated characters. Tell us about your actual business." };
   }
 
-  // Consonant clusters with zero vowels in longer words (e.g., 'ajhsdahj', 'sdkfjhsdf')
   const words = clean.split(/\s+/).filter((w) => w.length >= 5);
-  const vowels = /[aeiouyAEIOUY]/;
-  const gibberishWords = words.filter((w) => {
-    const lettersOnly = w.replace(/[^a-zA-Z]/g, "");
-    return lettersOnly.length >= 6 && !vowels.test(lettersOnly);
+  const gibberish = words.filter((w) => {
+    const letters = w.replace(/[^a-zA-Z]/g, "");
+    return letters.length >= 6 && !/[aeiouyAEIOUY]/.test(letters);
   });
-  if (gibberishWords.length > 0 && gibberishWords.length >= words.length * 0.5) {
-    return { valid: false, error: "Your text contains unrecognized random keystrokes. Please tell us about your actual business." };
+  if (gibberish.length > 0 && gibberish.length >= words.length * 0.5) {
+    return { valid: false, error: "We couldn't make sense of that. Tell us about your actual business." };
   }
 
-  // Off-topic general queries
-  const offTopicPatterns = [
+  const offTopic = [
     /^(who is|what is|tell me a joke|write python|how to code|who won)/i,
     /^(translate this|summarize|write an essay|solve this math)/i,
   ];
-  if (offTopicPatterns.some((p) => p.test(clean))) {
-    return { valid: false, error: "MakeSite is built specifically to generate websites for businesses, shops, and professional services. Please describe your business or commercial enterprise." };
+  if (offTopic.some((p) => p.test(clean))) {
+    return { valid: false, error: "MakeSite builds websites for businesses. Describe your shop, practice, or service." };
   }
 
   return { valid: true };
 }
 
-// Recommend template dynamically based on trade category
+// Pick a sensible starting template from the business category
 function recommendTemplateForCategory(cat) {
   if (!cat) return "warm-artisan";
   const c = String(cat).toLowerCase();
-  if (c.includes("cafe") || c.includes("coffee") || c.includes("bakery") || c.includes("restaurant") || c.includes("bistro") || c.includes("tea") || c.includes("chai")) return "warm-artisan";
-  if (c.includes("spa") || c.includes("salon") || c.includes("wellness") || c.includes("clinic") || c.includes("yoga") || c.includes("massage") || c.includes("beauty")) return "emerald-wellness";
-  if (c.includes("finance") || c.includes("wealth") || c.includes("capital") || c.includes("consult") || c.includes("tax") || c.includes("legal") || c.includes("advisory")) return "corporate-pro";
-  if (c.includes("tech") || c.includes("cyber") || c.includes("software") || c.includes("dev") || c.includes("it")) return "tech-bold";
-  if (c.includes("boutique") || c.includes("design") || c.includes("studio") || c.includes("fashion")) return "minimal-clean";
+  const has = (...words) => words.some((w) => c.includes(w));
+  if (has("cafe", "coffee", "bakery", "restaurant", "bistro", "tea", "chai")) return "warm-artisan";
+  if (has("spa", "salon", "wellness", "clinic", "yoga", "massage", "beauty")) return "emerald-wellness";
+  if (has("finance", "wealth", "capital", "consult", "tax", "legal", "advisory")) return "corporate-pro";
+  if (has("tech", "cyber", "software", "dev", "it")) return "tech-bold";
+  if (has("boutique", "design", "studio", "fashion")) return "minimal-clean";
   return "warm-artisan";
 }
+
+const hasValue = (v) => Boolean(v && String(v).trim());
+const missingRequired = (data) => REQUIRED_FIELDS.filter((f) => !hasValue(data?.[f]));
 
 function App() {
   const [description, setDescription] = useState("");
@@ -118,121 +138,145 @@ function App() {
   const [showWebsite, setShowWebsite] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("warm-artisan");
+  const [recommendedTemplate, setRecommendedTemplate] = useState(null);
   const [websiteContent, setWebsiteContent] = useState(null);
   const [clarificationAnswer, setClarificationAnswer] = useState("");
   const [clarificationError, setClarificationError] = useState("");
   const [isValidatingClarification, setIsValidatingClarification] = useState(false);
   const [currentField, setCurrentField] = useState(null);
-  const [apiHealth, setApiHealth] = useState({ status: "checking", groq: false });
+  const [backendOffline, setBackendOffline] = useState(false);
   const [isEditingInfo, setIsEditingInfo] = useState(false);
-  const [confirmedFields, setConfirmedFields] = useState(new Set(["business_name", "location"]));
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("makesite-theme") || "dark";
-    }
-    return "dark";
-  });
+  const [user, setUser] = useState(null);
+  const [projectCount, setProjectCount] = useState(0);
+  const [authIntent, setAuthIntent] = useState(null); // null | "signin" | "save"
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [isProjectSaved, setIsProjectSaved] = useState(false);
+  const [toast, setToast] = useState(null); // { message, actionLabel?, onAction? }
 
-  // Toggle owner confirmation for a field
-  const handleToggleConfirmField = (field) => {
-    setConfirmedFields((prev) => {
-      const next = new Set(prev);
-      if (next.has(field)) {
-        next.delete(field);
-      } else {
-        next.add(field);
-      }
-      return next;
-    });
-  };
-
-  // Apply theme to document
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("makesite-theme", theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
-
-  // Ping backend health on mount
-  useEffect(() => {
-    checkHealth()
-      .then((data) => {
-        if (data) {
-          setApiHealth({
-            status: data.status === "healthy" ? "healthy" : "degraded",
-            groq: data.groq_api_status === "configured",
-            version: data.version,
-          });
-        }
-      })
-      .catch(() => {
-        setApiHealth({ status: "offline", groq: false });
-      });
+  const showToast = useCallback((message, options = {}) => {
+    const entry = { message, ...options, id: Date.now() };
+    setToast(entry);
+    setTimeout(() => {
+      setToast((prev) => (prev?.id === entry.id ? null : prev));
+    }, options.duration || 3200);
   }, []);
 
+  const refreshProjects = useCallback(() => {
+    fetchUserProjects()
+      .then((res) => setProjectCount(res?.projects?.length || 0))
+      .catch(() => {});
+  }, []);
+
+  // Restore session and check the backend once on load
+  useEffect(() => {
+    fetchCurrentUser()
+      .then((data) => {
+        if (data?.user) {
+          setUser(data.user);
+          refreshProjects();
+        }
+      })
+      .catch(() => {});
+
+    checkHealth()
+      .then((data) => setBackendOffline(!data))
+      .catch(() => setBackendOffline(true));
+  }, [refreshProjects]);
+
+  const handleAuthSuccess = (authUser, savedProject) => {
+    setUser(authUser);
+    refreshProjects();
+    if (savedProject) {
+      setIsProjectSaved(true);
+      showToast("Website saved to your account.");
+    } else {
+      showToast(`Signed in as ${authUser.name || authUser.email}.`);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logoutUser();
+    setUser(null);
+    setProjectCount(0);
+    showToast("Signed out.");
+  };
+
+  const handleLoadProjectFromHistory = (project) => {
+    setResult({ data: project.business_data, missing_fields: [], is_complete: true });
+    setWebsiteContent(project.website_content);
+    setSelectedTemplate(project.template_id || "warm-artisan");
+    setShowTemplates(false);
+    setShowWebsite(true);
+    setIsProjectSaved(true);
+    showToast(`Opened “${project.title}”.`);
+  };
+
+  const persistProject = (data, content, templateId) =>
+    saveProject({
+      title: data.business_name || "My Website",
+      category: data.category,
+      location: data.location,
+      templateId,
+      businessData: data,
+      websiteContent: content,
+    });
+
+  const handleSaveCurrentProject = async () => {
+    if (!result?.data || !websiteContent) return;
+    if (!user) {
+      setAuthIntent("save");
+      return;
+    }
+    try {
+      await persistProject(result.data, websiteContent, selectedTemplate);
+      setIsProjectSaved(true);
+      refreshProjects();
+      showToast("Saved.");
+    } catch (err) {
+      showToast(err?.detail || "Couldn't save. Please try again.");
+    }
+  };
+
   // --------------------------------
-  // Extract Business Information
+  // Step 1 → 2: extract business details
   // --------------------------------
   const handleSubmit = async () => {
-    const heuristicCheck = validateInputHeuristics(description);
-    if (!heuristicCheck.valid) {
-      setDescriptionError(heuristicCheck.error);
+    const check = validateInputHeuristics(description);
+    if (!check.valid) {
+      setDescriptionError(check.error);
       return;
     }
 
     setLoading(true);
-    setLoadingStage("Analyzing trade brief & verifying facts...");
+    setLoadingStage("Reading your description…");
     setDescriptionError("");
     setResult(null);
     setCurrentField(null);
     setClarificationAnswer("");
     setClarificationError("");
     setWebsiteContent(null);
+    setIsProjectSaved(false);
 
     try {
       const data = await extractBusinessInfo(description);
-
       setResult(data);
 
-      // Auto-recommend template based on trade category
       if (data.data?.category) {
-        setSelectedTemplate(recommendTemplateForCategory(data.data.category));
+        const rec = recommendTemplateForCategory(data.data.category);
+        setSelectedTemplate(rec);
+        setRecommendedTemplate(rec);
       }
-
-      // Pre-confirm fields that are properly formatted
-      const preConfirmed = new Set(
-        ["business_name", "category", "location", "hours", "contact"].filter(
-          (k) => data.data?.[k] && String(data.data[k]).trim().length >= 3
-        )
-      );
-      setConfirmedFields(preConfirmed);
 
       const missing = [...(data.missing_fields || [])];
-      // Strictly guarantee contact is treated as compulsory
-      if (!data.data?.contact || !String(data.data.contact).trim()) {
-        if (!missing.includes("contact")) {
-          missing.push("contact");
-        }
-      }
-
-      if (missing.length > 0) {
-        setCurrentField(missing[0]);
-      } else {
-        setCurrentField(null);
-      }
+      if (!hasValue(data.data?.contact) && !missing.includes("contact")) missing.push("contact");
+      setCurrentField(missing[0] || null);
     } catch (err) {
-      console.error("Extraction error:", err);
-      const reqInfo = err.requestId ? ` (Request ID: ${err.requestId})` : "";
-      if (err.status && err.detail) {
-        setDescriptionError(`${err.detail}${reqInfo}`);
-      } else {
-        setDescriptionError(
-          `Unable to connect to MakeSite AI backend. Ensure backend is running at ${API_BASE_URL}.${reqInfo}`
-        );
-      }
+      const ref = err.requestId ? ` (ref ${err.requestId})` : "";
+      setDescriptionError(
+        err.status && err.detail
+          ? `${err.detail}${ref}`
+          : `Can't reach the MakeSite server at ${API_BASE_URL}. Make sure the backend is running.${ref}`
+      );
       setResult(null);
     } finally {
       setLoading(false);
@@ -240,123 +284,71 @@ function App() {
     }
   };
 
-  // --------------------------------
-  // Clarification Input Submission (Smart Validation)
-  // --------------------------------
+  // Answer to a follow-up question about a missing field
   const handleClarificationSubmit = async () => {
     if (!clarificationAnswer.trim() || isValidatingClarification) return;
-
     setIsValidatingClarification(true);
     setClarificationError("");
 
     try {
-      const data = await updateBusinessInfo(
-        result.data,
-        currentField,
-        clarificationAnswer.trim()
-      );
-
-      // Validated successfully!
+      const data = await updateBusinessInfo(result.data, currentField, clarificationAnswer.trim());
       const missing = [...(data.missing_fields || [])];
-      if (!data.data?.contact || !String(data.data.contact).trim()) {
-        if (!missing.includes("contact")) {
-          missing.push("contact");
-        }
-      }
+      if (!hasValue(data.data?.contact) && !missing.includes("contact")) missing.push("contact");
 
-      setResult({
-        ...result,
-        data: data.data,
-        missing_fields: missing,
-        is_complete: missing.length === 0,
-      });
-
+      setResult({ ...result, data: data.data, missing_fields: missing, is_complete: missing.length === 0 });
       setClarificationAnswer("");
-      setClarificationError("");
-
-      if (missing.length > 0) {
-        setCurrentField(missing[0]);
-      } else {
-        setCurrentField(null);
-      }
+      setCurrentField(missing[0] || null);
     } catch (err) {
-      console.error("Clarification update error:", err);
-      const reqInfo = err.requestId ? ` [Ref: ${err.requestId}]` : "";
-      setClarificationError(
-        `${err.detail || `Invalid ${currentField.replace("_", " ")}. Please try again.`}${reqInfo}`
-      );
+      const ref = err.requestId ? ` (ref ${err.requestId})` : "";
+      setClarificationError(`${err.detail || "That doesn't look right. Please try again."}${ref}`);
     } finally {
       setIsValidatingClarification(false);
     }
   };
 
   // --------------------------------
-  // Generate Website Content
+  // Step 2 → 3: generate site copy
   // --------------------------------
   const generateWebsiteContent = async () => {
     if (!result?.data) return;
-
-    // Compulsory validation guard
-    const required = ["business_name", "category", "location", "contact"];
-    const missing = required.filter(
-      (f) => !result.data[f] || !String(result.data[f]).trim()
-    );
+    const missing = missingRequired(result.data);
     if (missing.length > 0) {
       setCurrentField(missing[0]);
-      alert(
-        `The following required business information is missing or invalid: ${missing
-          .map((f) => f.replace("_", " "))
-          .join(", ")}. Please provide all required details before generating the website.`
-      );
       return;
     }
 
     setLoading(true);
-    setLoadingStage("Generating website content...");
+    setLoadingStage("Writing your website…");
 
     try {
       const data = await apiGenerateWebsiteContent(result.data);
       setWebsiteContent(data.content);
-      setShowTemplates(true);
     } catch (err) {
       console.error("Content generation error:", err);
-      // Fallback content so user can proceed
+      // Fallback copy so the user can still continue
+      const d = result.data;
       setWebsiteContent({
-        hero_title: `Welcome to ${result.data.business_name || "Our Business"}`,
-        hero_description: `Premier ${result.data.category || "service"} provider proudly based in ${result.data.location || "your community"}.`,
-        cta: "Connect With Our Team",
-        about: `${result.data.business_name || "Our business"} is dedicated to delivering excellence, precision, and reliable customer service across ${result.data.location || "the region"}.`,
-        services: (result.data.products || []).map((p) => ({
-          name: typeof p === "string" ? p : "Service Offering",
-          description: `Professional, dependable ${p} delivered with expert care.`,
+        hero_title: `Welcome to ${d.business_name || "Our Business"}`,
+        hero_description: `${d.category || "Local business"} in ${d.location || "your area"}.`,
+        cta: "Get in touch",
+        about: `${d.business_name || "We"} serve customers across ${d.location || "the region"} with care and attention to detail.`,
+        services: (d.products || []).map((p) => ({
+          name: typeof p === "string" ? p : "Service",
+          description: `${p}, done properly.`,
         })),
         features: [
-          {
-            title: "Verified Excellence",
-            description: "High-grade service standards with transparent client care.",
-          },
-          {
-            title: "Locally Established",
-            description: `Proudly operating in ${result.data.location || "the area"}.`,
-          },
-          {
-            title: "Direct Communication",
-            description: "Direct assistance with fast, responsive support.",
-          },
+          { title: "Local", description: `Based in ${d.location || "the area"}.` },
+          { title: "Easy to reach", description: "Call or write and we'll get back to you quickly." },
+          { title: "Reliable", description: "Clear prices and honest service." },
         ],
         faqs: [
-          {
-            question: `Where are you located?`,
-            answer: `Find us in ${result.data.location || "our central location"}. Operating hours: ${result.data.hours || "regular hours"}.`,
-          },
-          {
-            question: `How do I reach out?`,
-            answer: `You can reach out directly via ${result.data.contact || "our contact options"} or visit us during hours.`,
-          },
+          { question: "Where are you located?", answer: `${d.location || "See contact details"}. Hours: ${d.hours || "call ahead"}.` },
+          { question: "How do I get in touch?", answer: `Reach us at ${d.contact || "the details below"}.` },
         ],
       });
-      setShowTemplates(true);
+      showToast("Couldn't reach the writer, so we started you with basic copy. You can edit everything.");
     } finally {
+      setShowTemplates(true);
       setLoading(false);
       setLoadingStage("");
     }
@@ -364,20 +356,9 @@ function App() {
 
   const handleFieldChange = (field, value) => {
     setResult((prev) => {
-      const updatedData = {
-        ...prev.data,
-        [field]: value,
-      };
-      const required = ["business_name", "category", "location", "contact"];
-      const missing = required.filter(
-        (f) => !updatedData[f] || !String(updatedData[f]).trim()
-      );
-      return {
-        ...prev,
-        data: updatedData,
-        missing_fields: missing,
-        is_complete: missing.length === 0,
-      };
+      const data = { ...prev.data, [field]: value };
+      const missing = missingRequired(data);
+      return { ...prev, data, missing_fields: missing, is_complete: missing.length === 0 };
     });
   };
 
@@ -392,759 +373,459 @@ function App() {
     setClarificationAnswer("");
     setClarificationError("");
     setIsEditingInfo(false);
+    setIsProjectSaved(false);
   };
 
-  // Active step calculation (1..4)
-  const getActiveStep = () => {
-    if (showWebsite) return 4;
-    if (showTemplates) return 3;
-    if (result?.data) return 2;
-    return 1;
+  const openEditor = () => {
+    setShowTemplates(false);
+    setShowWebsite(true);
+    if (user) {
+      persistProject(result.data, websiteContent, selectedTemplate)
+        .then(() => {
+          setIsProjectSaved(true);
+          refreshProjects();
+        })
+        .catch(() => {});
+    } else {
+      showToast("Want to keep this website?", {
+        actionLabel: "Save it",
+        onAction: () => setAuthIntent("save"),
+        duration: 6000,
+      });
+    }
   };
 
-  // Calculate profile completeness %
-  const calculateCompleteness = () => {
-    if (!result?.data) return 0;
-    const fields = ["business_name", "category", "location", "hours", "contact"];
-    const filled = fields.filter((f) => result.data[f] && String(result.data[f]).trim() !== "").length;
-    return Math.round((filled / fields.length) * 100);
+  const goToStep = (index) => {
+    if (index === 0) {
+      setShowTemplates(false);
+      setShowWebsite(false);
+      setResult(null);
+      setCurrentField(null);
+    } else if (index === 1 && result?.data) {
+      setShowTemplates(false);
+      setShowWebsite(false);
+    } else if (index === 2 && websiteContent) {
+      setShowWebsite(false);
+      setShowTemplates(true);
+    } else if (index === 3 && websiteContent) {
+      setShowTemplates(false);
+      setShowWebsite(true);
+    }
   };
 
-  // --------------------------------
-  // View 3: Template Selector
-  // --------------------------------
-  if (showTemplates && result?.data) {
-    return (
-      <TemplateSelector
-        selectedTemplate={selectedTemplate}
-        onSelect={setSelectedTemplate}
-        onContinue={() => {
-          setShowTemplates(false);
-          setShowWebsite(true);
-        }}
-        onBack={() => {
-          setShowTemplates(false);
-        }}
+  const activeStep = showWebsite ? 3 : showTemplates ? 2 : result?.data ? 1 : 0;
+  const stepReachable = [true, Boolean(result?.data), Boolean(websiteContent), Boolean(websiteContent)];
+
+  // Shared overlays
+  const overlays = (
+    <>
+      <AuthModal
+        isOpen={authIntent !== null}
+        onClose={() => setAuthIntent(null)}
+        onAuthSuccess={handleAuthSuccess}
+        project={
+          authIntent === "save"
+            ? { businessData: result?.data, websiteContent, templateId: selectedTemplate }
+            : null
+        }
       />
-    );
-  }
-
-  const handleUpdateBusinessData = (newData) => {
-    setResult((prev) => ({
-      ...prev,
-      data: newData,
-    }));
-  };
-
-  const handleUpdateWebsiteContent = (newContent) => {
-    setWebsiteContent(newContent);
-  };
+      {showHistoryModal && user && (
+        <HistoryModal
+          onClose={() => setShowHistoryModal(false)}
+          user={user}
+          onLoadProject={handleLoadProjectFromHistory}
+          onProjectsChange={(list) => setProjectCount(list.length)}
+        />
+      )}
+      {toast && (
+        <div className="toast" role="status" aria-live="polite" key={toast.id}>
+          <span>{toast.message}</span>
+          {toast.actionLabel && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                toast.onAction?.();
+                setToast(null);
+              }}
+            >
+              {toast.actionLabel}
+            </button>
+          )}
+          <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Dismiss">
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+      )}
+    </>
+  );
 
   // --------------------------------
-  // View 4: Live Website Preview
+  // Step 4: editor (full screen)
   // --------------------------------
   if (showWebsite && result?.data) {
     return (
-      <WebsitePreview
-        businessData={result.data}
-        websiteContent={websiteContent}
-        template={selectedTemplate}
-        confirmedFields={confirmedFields}
-        onUpdateBusinessData={handleUpdateBusinessData}
-        onUpdateWebsiteContent={handleUpdateWebsiteContent}
-        onBack={() => {
-          setShowWebsite(false);
-          setShowTemplates(true);
-        }}
-      />
+      <>
+        <WebsitePreview
+          businessData={result.data}
+          websiteContent={websiteContent}
+          templateId={selectedTemplate}
+          onUpdateBusinessData={(data) => {
+            setResult((prev) => ({ ...prev, data }));
+            setIsProjectSaved(false);
+          }}
+          onUpdateWebsiteContent={(content) => {
+            setWebsiteContent(content);
+            setIsProjectSaved(false);
+          }}
+          onTemplateChange={setSelectedTemplate}
+          onBack={() => goToStep(2)}
+          user={user}
+          onOpenHistoryModal={() => setShowHistoryModal(true)}
+          onSaveCurrentProject={handleSaveCurrentProject}
+          isProjectSaved={isProjectSaved}
+        />
+        {overlays}
+      </>
     );
   }
 
-  // --------------------------------
-  // Main Studio UI (Steps 1 & 2)
-  // --------------------------------
-  const activeStep = getActiveStep();
-  const completeness = calculateCompleteness();
+  const filledCount = FIELDS.filter((f) => hasValue(result?.data?.[f.key])).length;
+  const missing = result?.data ? missingRequired(result.data) : [];
+  const readiness = Math.round(((REQUIRED_FIELDS.length - missing.length) / REQUIRED_FIELDS.length) * 100);
 
   return (
-    <div className="app">
-      <FloatingShapes />
+    <div className="studio">
+      <div className="aurora" aria-hidden="true" />
 
-      {/* Top Navigation */}
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand-group">
-            <img
-              src={theme === "dark" ? logoDarkImg : logoImg}
-              alt="MakeSite"
-              className="brand-full-logo"
-            />
-            <span className="brand-badge">Studio</span>
-          </div>
+      <header className="studio-header">
+        <div className="studio-header-inner">
+          <button type="button" className="brand-btn" onClick={handleStartAgain} title="Start a new website">
+            <img src={logoImg} alt="MakeSite" className="brand-logo" />
+          </button>
 
-          {/* Step Navigator */}
-          <nav className="stepper" aria-label="Creation stages">
-            <button
-              type="button"
-              className={`stepper-step ${activeStep >= 1 ? "completed" : ""} ${activeStep === 1 ? "current" : ""}`}
-              onClick={() => {
-                if (result?.data) {
-                  setShowTemplates(false);
-                  setShowWebsite(false);
-                }
-              }}
-            >
-              <span className="stepper-num">1</span>
-              <span>Prompt</span>
-            </button>
-            <span className="stepper-divider" />
-            <button
-              type="button"
-              className={`stepper-step ${activeStep >= 2 ? "completed" : ""} ${activeStep === 2 ? "current" : ""}`}
-              disabled={!result?.data}
-              onClick={() => {
-                setShowTemplates(false);
-                setShowWebsite(false);
-              }}
-            >
-              <span className="stepper-num">2</span>
-              <span>Blueprint</span>
-            </button>
-            <span className="stepper-divider" />
-            <button
-              type="button"
-              className={`stepper-step ${activeStep >= 3 ? "completed" : ""} ${activeStep === 3 ? "current" : ""}`}
-              disabled={!result?.data}
-              onClick={() => {
-                if (result?.data) {
-                  setShowTemplates(true);
-                  setShowWebsite(false);
-                }
-              }}
-            >
-              <span className="stepper-num">3</span>
-              <span>Templates</span>
-            </button>
-            <span className="stepper-divider" />
-            <button
-              type="button"
-              className={`stepper-step ${activeStep >= 4 ? "completed" : ""} ${activeStep === 4 ? "current" : ""}`}
-              disabled={!websiteContent}
-            >
-              <span className="stepper-num">4</span>
-              <span>Preview</span>
-            </button>
+          <nav className="steps" aria-label="Progress">
+            <ol>
+              {STEPS.map((label, i) => (
+                <li key={label}>
+                  <button
+                    type="button"
+                    className={`step ${i === activeStep ? "is-current" : ""} ${i < activeStep ? "is-done" : ""}`}
+                    disabled={!stepReachable[i] || i === activeStep}
+                    aria-current={i === activeStep ? "step" : undefined}
+                    onClick={() => goToStep(i)}
+                  >
+                    <span className="step-num">{i < activeStep ? <Icon name="check" size={12} /> : i + 1}</span>
+                    <span className="step-label">{label}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <span className="steps-bar" style={{ "--progress": activeStep / (STEPS.length - 1) }} aria-hidden="true" />
           </nav>
 
-          {/* Right Actions */}
-          <div className="topbar-actions">
-            {/* Theme Toggle */}
-            <button
-              type="button"
-              className="theme-toggle"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            >
-              <div className="theme-toggle-track">
-                <div className="theme-toggle-thumb">
-                  {theme === "dark" ? "🌙" : "☀️"}
-                </div>
-              </div>
-            </button>
-
-            <div className={`engine-status status-${apiHealth.status}`}>
-              <span className="engine-dot" />
-              <span>
-                {apiHealth.status === "healthy"
-                  ? "AI Active"
-                  : apiHealth.status === "checking"
-                    ? "Connecting..."
-                    : "Offline"}
-              </span>
-            </div>
-
-            {result && (
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={handleStartAgain}
-                title="Reset and start over"
-              >
-                ↺ Reset
+          <div className="account">
+            {user ? (
+              <>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowHistoryModal(true)}>
+                  <Icon name="folder" />
+                  <span className="hide-sm">Saved</span>
+                  {projectCount > 0 && <span className="count">{projectCount}</span>}
+                </button>
+                <span className="avatar" title={user.email}>
+                  {(user.name || user.email).charAt(0).toUpperCase()}
+                </span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+                  <Icon name="logOut" />
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-sm" onClick={() => setAuthIntent("signin")}>
+                Sign in
               </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="main-content">
-        {/* Connected Stage Progression Ribbon */}
-        <div className="stage-ribbon" role="region" aria-label="Creation stage explanation">
-          <div className="stage-ribbon-inner">
-            <div className="stage-pill">
-              <span className="stage-pill-num">0{activeStep}</span>
-              <span className="stage-pill-name">
-                {activeStep === 1 && "TRADE DISCOVERY"}
-                {activeStep === 2 && "FACT VERIFICATION"}
-                {activeStep === 3 && "INDUSTRY CURATION"}
-                {activeStep === 4 && "LIVE VIEWPORT & EXPORT"}
-              </span>
-            </div>
-            <p className="stage-explanation">
-              {activeStep === 1 && "Describe your trade in plain English or Hinglish. Our engine uses heuristic NLP to extract your brand facts, operating schedule, and verified contact channels."}
-              {activeStep === 2 && "Review and verify extracted profile data. Confirm each detail with one click so your static website reflects 100% accurate trade facts."}
-              {activeStep === 3 && "Select an architectural layout customized for your trade, from warm café menus to high-trust corporate advisors."}
-              {activeStep === 4 && "Interact with your live site, test responsive viewports, edit copy inline, and export a 100% self-contained static bundle."}
-            </p>
+      <main className="studio-main">
+        {backendOffline && (
+          <div className="notice notice-warn offline-notice" role="status">
+            <Icon name="alert" />
+            <span>
+              <strong>Can't reach the MakeSite server.</strong> Start the backend at {API_BASE_URL} and reload.
+            </span>
           </div>
-        </div>
+        )}
 
-        {/* ============ STEP 1: DESCRIPTION INPUT ============ */}
-        {!result && (
-          <div className="hero">
-            <div className="hero-header">
-              <div className="hero-tag">
-                <img src={logoMarkImg} alt="" className="hero-tag-logo" />
-                <span>STUDIO ARCHIVE // AUTONOMOUS STATIC ENGINE</span>
-              </div>
-              <h1 className="hero-title">
-                Build High-Impact Websites <span className="hero-title-accent">in Seconds</span>
-              </h1>
-              <p className="hero-subtitle">
-                Describe your business in plain English or Hinglish. MakeSite extracts your trade DNA and constructs an authentic, production-ready static website in seconds.
-              </p>
-            </div>
+        {/* ============ STEP 1: DESCRIBE ============ */}
+        {!result?.data && (
+          <section className="describe" key="describe">
+            <span className="eyebrow reveal" style={{ "--i": 0 }}>
+              <Icon name="sparkles" size={14} /> AI website builder for local businesses
+            </span>
+            <h1 className="hero-title reveal" style={{ "--i": 1 }}>
+              Your business, <span className="gradient-text">online in a minute.</span>
+            </h1>
+            <p className="lede reveal" style={{ "--i": 2 }}>
+              Tell us what you do in a few sentences, in English or Hinglish. We'll write the copy,
+              pick a design and hand you a website ready to publish.
+            </p>
 
-            <div className="input-card">
-              <div className="input-card-header">
-                <div className="input-card-meta">
-                  <span className="meta-indicator" />
-                  <span className="meta-title">PROMPT STREAM // NLP EXTRACTION</span>
-                </div>
-                <div className="input-card-badge">AUTO-DETECT LANG</div>
-              </div>
-
-              {/* Presets */}
-              <div className="presets">
-                <span className="presets-label">Curated Briefs:</span>
-                {SAMPLE_PROMPTS.map((p, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className="preset-btn"
-                    onClick={() => setDescription(p.text)}
-                  >
-                    <span className="preset-tag">{p.tag}</span>
-                    <span className="preset-name">{p.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Textarea */}
-              <div className="textarea-wrap">
-                <textarea
-                  id="business-description-input"
-                  className="textarea"
-                  placeholder="Tell MakeSite about your business — name, location, products, hours, and contact details..."
-                  value={description}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
+            <div className="composer glass reveal" style={{ "--i": 3 }}>
+              <label htmlFor="business-description-input" className="sr-only">
+                Business description
+              </label>
+              <textarea
+                id="business-description-input"
+                className="composer-input"
+                placeholder="e.g. Sharma Hardware on MG Road, Pune. Paints, tools, plumbing and electrical supplies. Open 9 to 8, closed Sundays. Call 98220 12345."
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  if (descriptionError) setDescriptionError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !loading) handleSubmit();
+                }}
+                rows={5}
+              />
+              <div className="composer-bar">
+                <VoiceInput
+                  onTranscript={(text) => {
+                    setDescription((prev) => (prev ? `${prev} ${text}` : text));
                     if (descriptionError) setDescriptionError("");
                   }}
-                  rows={5}
                 />
-                <div className="textarea-toolbar">
-                  <div className="toolbar-left">
-                    <span className="char-count">{description.length} chars</span>
-                    {description.trim() && (
-                      <button
-                        type="button"
-                        className="btn-clear"
-                        onClick={() => {
-                          setDescription("");
-                          setDescriptionError("");
-                        }}
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <div>
-                    <VoiceInput
-                      onTranscript={(text) => {
-                        setDescription((prev) => (prev ? `${prev} ${text}` : text));
-                        if (descriptionError) setDescriptionError("");
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Friendly Validation Error for Business Description */}
-              {descriptionError && (
-                <div className="description-error-banner" role="alert">
-                  <span className="description-error-icon">⚠️</span>
-                  <div className="description-error-content">
-                    <div className="description-error-title">Please check your business description</div>
-                    <p className="description-error-text">{descriptionError}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Submit */}
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleSubmit}
-                disabled={loading || !description.trim()}
-                id="extract-info-btn"
-              >
-                {loading ? (
-                  <span className="btn-content">
-                    <span className="spinner" />
-                    <span>{loadingStage || "Analyzing..."}</span>
-                  </span>
-                ) : (
-                  <span className="btn-content">
-                    <span>Generate Website</span>
-                    <span className="btn-arrow">→</span>
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Feature Cards */}
-            <div className="features-row">
-              <div className="feature-card">
-                <div className="feature-index">[01]</div>
-                <div className="feature-accent-line" />
-                <h3 className="feature-title">Pure Static Architecture</h3>
-                <p className="feature-desc">
-                  Zero server lock-in, zero runtime dependencies. Lightning-fast in-page navigation with verified business contact channels.
-                </p>
-              </div>
-              <div className="feature-card">
-                <div className="feature-index">[02]</div>
-                <div className="feature-accent-line" />
-                <h3 className="feature-title">Heuristic Fact Validation</h3>
-                <p className="feature-desc">
-                  Deep parsing validates phone numbers, emails, addresses, and hours against realistic trade categories.
-                </p>
-              </div>
-              <div className="feature-card">
-                <div className="feature-index">[03]</div>
-                <div className="feature-accent-line" />
-                <h3 className="feature-title">Self-Contained ZIP Export</h3>
-                <p className="feature-desc">
-                  Instantly package HTML5, vanilla CSS, and media into an offline-ready bundle deployable to GitHub, Vercel, or Netlify.
-                </p>
+                <span className="composer-count">{description.length} chars · Ctrl+Enter</span>
+                <button
+                  type="button"
+                  className="btn btn-accent btn-lg"
+                  onClick={handleSubmit}
+                  disabled={loading || !description.trim()}
+                  id="extract-info-btn"
+                >
+                  {loading ? <span className="spinner" /> : <Icon name="sparkles" />}
+                  {loading ? loadingStage : "Generate website"}
+                </button>
               </div>
             </div>
-          </div>
+
+            {descriptionError && (
+              <div className="notice notice-error describe-error" role="alert">
+                <Icon name="alert" />
+                <span>{descriptionError}</span>
+              </div>
+            )}
+
+            <div className="examples reveal" style={{ "--i": 4 }}>
+              <span>Try:</span>
+              {SAMPLE_PROMPTS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    setDescription(p.text);
+                    setDescriptionError("");
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <ul className="features">
+              {FEATURES.map((f, i) => (
+                <li key={f.title} className="feature glass reveal" style={{ "--i": 5 + i }}>
+                  <span className="feature-icon">
+                    <Icon name={f.icon} size={18} />
+                  </span>
+                  <strong>{f.title}</strong>
+                  <p>{f.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
-        {/* ============ ERROR STATE ============ */}
-        {result && result.error && (
-          <div className="error-wrap">
-            <div className="error-card">
-              <h3>Something went wrong</h3>
-              <p>{result.error}</p>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={handleStartAgain}
-              >
-                ↺ Try Again
-              </button>
+        {/* ============ STEP 2: REVIEW ============ */}
+        {result?.data && !showTemplates && (
+          <section className="review" key="review">
+            <div className="section-head reveal">
+              <h1 className="page-title">Check the details</h1>
+              <p className="lede">Here's what we picked up. Whatever is here goes on your site, so fix anything that's off.</p>
             </div>
-          </div>
-        )}
 
-        {/* ============ STEP 2: BLUEPRINT REVIEW ============ */}
-        {result && result.data && (
-          <div className="blueprint-layout">
-            {/* Left: Blueprint Data */}
-            <div>
-              <div className="panel">
-                <div className="panel-header">
-                  <div>
-                    <span className="panel-tag">Structured Data &bull; Step 02</span>
-                    <h2 className="panel-title">Business Blueprint & Fact Manifest</h2>
-                  </div>
+            <div className="review-grid">
+              <div className="panel glass reveal" style={{ "--i": 1 }}>
+                <div className="panel-head">
+                  <h2>Business details</h2>
                   <button
                     type="button"
-                    className={`btn-edit ${isEditingInfo ? "active" : ""}`}
+                    className={`btn btn-sm ${isEditingInfo ? "btn-primary" : ""}`}
                     onClick={() => setIsEditingInfo(!isEditingInfo)}
                   >
-                    {isEditingInfo ? "✓ Done" : "✏️ Edit Details"}
+                    {isEditingInfo ? <Icon name="check" /> : <Icon name="pencil" />}
+                    {isEditingInfo ? "Done" : "Edit"}
                   </button>
                 </div>
 
-                <p className="panel-desc">
-                  MakeSite extracted and verified these trade facts. Click on any confirmation badge to verify it before proceeding to templates.
-                </p>
+                <dl className="facts">
+                  {FIELDS.map((f) => {
+                    const value = result.data[f.key];
+                    const filled = hasValue(value);
+                    return (
+                      <div key={f.key} className={`fact ${f.required && !filled ? "is-missing" : ""}`}>
+                        <dt>
+                          {f.label}
+                          {f.required && !filled && <span className="tag-required">Required</span>}
+                        </dt>
+                        <dd>
+                          {isEditingInfo ? (
+                            <input
+                              type="text"
+                              className="input"
+                              value={value || ""}
+                              onChange={(e) => handleFieldChange(f.key, e.target.value)}
+                              aria-label={f.label}
+                            />
+                          ) : (
+                            <span className={filled ? "" : "fact-empty"}>{filled ? value : "Not provided"}</span>
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
 
-                {/* Fields Grid with Fact Verification Badges */}
-                <div className="fields-grid">
-                  <BlueprintField
-                    label="Business Name"
-                    field="business_name"
-                    value={result.data.business_name}
-                    isRequired={true}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("business_name")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                  <BlueprintField
-                    label="Category"
-                    field="category"
-                    value={result.data.category}
-                    isRequired={true}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("category")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                  <BlueprintField
-                    label="Location"
-                    field="location"
-                    value={result.data.location}
-                    isRequired={true}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("location")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                  <BlueprintField
-                    label="Hours"
-                    field="hours"
-                    value={result.data.hours}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("hours")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                  <BlueprintField
-                    label="Contact"
-                    field="contact"
-                    value={result.data.contact}
-                    isRequired={true}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("contact")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                  <BlueprintField
-                    label="Owner"
-                    field="owner_name"
-                    value={result.data.owner_name}
-                    isEditing={isEditingInfo}
-                    onChange={handleFieldChange}
-                    isConfirmed={confirmedFields.has("owner_name")}
-                    onToggleConfirm={handleToggleConfirmField}
-                  />
-                </div>
-
-                {/* Services */}
-                <div className="services-section">
-                  <span className="services-title">
-                    Extracted Offerings ({result.data.products?.length || 0})
-                  </span>
-                  {result.data.products && result.data.products.length > 0 ? (
-                    <div className="services-chips">
-                      {result.data.products.map((item, index) => (
-                        <span className="service-tag" key={index}>{item}</span>
+                <div className="offerings">
+                  <h3>Products &amp; services</h3>
+                  {result.data.products?.length > 0 ? (
+                    <ul className="chips">
+                      {result.data.products.map((item, i) => (
+                        <li key={i} className="pop" style={{ "--i": i }}>
+                          {item}
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   ) : (
-                    <p className="services-empty">
-                      No services detected. MakeSite will generate category-appropriate defaults.
-                    </p>
+                    <p className="muted">None found. We'll suggest some based on your type of business.</p>
                   )}
                 </div>
 
-                {/* Clarification Box */}
                 {currentField && (
-                  <div className="clarification-box">
-                    <div className="clarification-header">
-                      <span className="clarification-tag">Required</span>
-                      <h4>{questions[currentField] || `Please specify ${currentField.replace('_', ' ')}`}</h4>
-                    </div>
-                    <div className="clarification-input-row">
+                  <div className="ask">
+                    <label htmlFor="clarify-input" className="ask-q">
+                      {QUESTIONS[currentField] || `Please add: ${FIELD_LABEL[currentField] || currentField}`}
+                    </label>
+                    <div className="ask-row">
                       <input
+                        id="clarify-input"
                         type="text"
-                        className={`text-input ${clarificationError ? "has-error" : ""}`}
-                        placeholder="Type your answer..."
+                        className={`input ${clarificationError ? "has-error" : ""}`}
                         value={clarificationAnswer}
                         onChange={(e) => {
                           setClarificationAnswer(e.target.value);
                           if (clarificationError) setClarificationError("");
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter" && !isValidatingClarification && clarificationAnswer.trim()) {
-                            handleClarificationSubmit();
-                          }
+                          if (e.key === "Enter") handleClarificationSubmit();
                         }}
                         autoFocus
                         disabled={isValidatingClarification}
                       />
-                      <div className="clarification-voice-btn-wrap">
-                        <VoiceInput
-                          onTranscript={(text) => {
-                            setClarificationAnswer(text);
-                            if (clarificationError) setClarificationError("");
-                          }}
-                        />
-                      </div>
+                      <VoiceInput
+                        compact
+                        onTranscript={(text) => {
+                          setClarificationAnswer(text);
+                          if (clarificationError) setClarificationError("");
+                        }}
+                      />
                       <button
                         type="button"
-                        className="btn-primary btn-save"
+                        className="btn btn-primary"
                         onClick={handleClarificationSubmit}
                         disabled={isValidatingClarification || !clarificationAnswer.trim()}
                       >
-                        {isValidatingClarification ? "Validating..." : "Save →"}
+                        {isValidatingClarification ? <span className="spinner" /> : "Add"}
                       </button>
                     </div>
                     {clarificationError && (
-                      <div className="clarification-error-banner" role="alert">
-                        <span className="error-icon">⚠️</span>
+                      <div className="notice notice-error" role="alert">
+                        <Icon name="alert" />
                         <span>{clarificationError}</span>
                       </div>
                     )}
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Right: Readiness Sidebar */}
-            <div>
-              <div className="panel readiness-panel">
-                <div className="readiness-header">
-                  <div className="score-ring-svg-wrap">
-                    <svg className="score-svg" viewBox="0 0 100 100">
-                      <circle className="score-svg-bg" cx="50" cy="50" r="42" />
-                      <circle
-                        className="score-svg-progress"
-                        cx="50"
-                        cy="50"
-                        r="42"
-                        style={{
-                          strokeDasharray: 264,
-                          strokeDashoffset: 264 - (264 * completeness) / 100,
-                        }}
-                      />
-                    </svg>
-                    <div className="score-svg-content">
-                      <span className="score-value">{completeness}%</span>
-                      <span className="score-sub">READY</span>
-                    </div>
-                  </div>
-                  <h3 className="readiness-title">Profile Readiness</h3>
-                  <p className="readiness-desc">
-                    Extracted metadata structured and primed for full static site synthesis.
-                  </p>
+              <aside className="panel glass summary reveal" style={{ "--i": 2 }}>
+                <div className="ring" style={{ "--pct": readiness }} role="img" aria-label={`${readiness}% ready`}>
+                  <span>{readiness}%</span>
+                </div>
+                <div>
+                  <h2>{missing.length === 0 ? "Ready to design" : "Almost there"}</h2>
+                  <p className="muted">{filledCount} of {FIELDS.length} details filled in</p>
                 </div>
 
-                {/* Trust Verification Summary */}
-                <div className="trust-summary-card">
-                  <div className="trust-summary-header">
-                    <span className="trust-summary-badge">Trust & Verification</span>
-                  </div>
-                  <div className="trust-stats-grid">
-                    <div className="trust-stat-box">
-                      <strong className="stat-number">{Array.from(confirmedFields).filter((f) => Boolean(result.data[f])).length} / 5</strong>
-                      <span className="stat-caption">Confirmed Facts</span>
-                    </div>
-                    <div className="trust-stat-box">
-                      <strong className="stat-number">{result.data.contact ? "✓ Verified" : "⚠️ Missing"}</strong>
-                      <span className="stat-caption">Contact Channel</span>
-                    </div>
-                  </div>
-                </div>
+                <ul className="checklist">
+                  {REQUIRED_FIELDS.map((key) => {
+                    const ok = hasValue(result.data[key]);
+                    return (
+                      <li key={key} className={ok ? "is-ok" : "is-missing"}>
+                        <span className="checklist-mark">{ok ? <Icon name="check" size={13} /> : <Icon name="x" size={13} />}</span>
+                        <span>{FIELD_LABEL[key]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
 
-                <div className="checklist">
-                  <div className="check-item">
-                    <span className={`check-dot ${result.data.business_name ? "active" : "missing"}`} />
-                    <span>
-                      Name: {result.data.business_name || <strong style={{ color: "var(--accent-secondary)" }}>Required</strong>}
-                    </span>
-                  </div>
-                  <div className="check-item">
-                    <span className={`check-dot ${result.data.category ? "active" : "missing"}`} />
-                    <span>
-                      Category: {result.data.category || <strong style={{ color: "var(--accent-secondary)" }}>Required</strong>}
-                    </span>
-                  </div>
-                  <div className="check-item">
-                    <span className={`check-dot ${result.data.location ? "active" : "missing"}`} />
-                    <span>
-                      Location: {result.data.location || <strong style={{ color: "var(--accent-secondary)" }}>Required</strong>}
-                    </span>
-                  </div>
-                  <div className="check-item">
-                    <span className={`check-dot ${result.data.contact ? "active" : "missing"}`} />
-                    <span>
-                      Contact: {result.data.contact || <strong style={{ color: "var(--accent-secondary)" }}>Required</strong>}
-                    </span>
-                  </div>
-                </div>
-
-                {(!result.data.business_name || !result.data.category || !result.data.location || !result.data.contact) && (
-                  <div className="warning-box">
-                    <div className="warning-title">
-                      <span>⚠️</span> Required Details Missing
-                    </div>
-                    <p className="warning-text">
-                      Please provide all required business details ({[
-                        !result.data.business_name && "Name",
-                        !result.data.category && "Category",
-                        !result.data.location && "Location",
-                        !result.data.contact && "Contact",
-                      ].filter(Boolean).join(", ")}) to generate your website.
-                    </p>
-                    {!currentField && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => {
-                          const reqs = ["business_name", "category", "location", "contact"];
-                          const firstMissing = reqs.find((f) => !result.data[f] || !String(result.data[f]).trim());
-                          if (firstMissing) setCurrentField(firstMissing);
-                        }}
-                      >
-                        + Complete Missing Info
-                      </button>
-                    )}
-                  </div>
+                {missing.length > 0 && !currentField && (
+                  <button type="button" className="btn btn-block" onClick={() => setCurrentField(missing[0])}>
+                    Add missing details
+                  </button>
                 )}
 
-                <div className="action-group">
-                  <button
-                    type="button"
-                    className="btn-primary btn-full"
-                    onClick={generateWebsiteContent}
-                    disabled={
-                      loading ||
-                      !!currentField ||
-                      !result.data.business_name ||
-                      !result.data.category ||
-                      !result.data.location ||
-                      !result.data.contact ||
-                      (result.missing_fields && result.missing_fields.length > 0)
-                    }
-                    id="generate-website-btn"
-                  >
-                    {loading ? (
-                      <span className="btn-content">
-                        <span className="spinner" />
-                        <span>{loadingStage || "Generating..."}</span>
-                      </span>
-                    ) : (
-                      <span className="btn-content">
-                        <span>Continue to Templates</span>
-                        <span className="btn-arrow">→</span>
-                      </span>
-                    )}
-                  </button>
+                <button
+                  type="button"
+                  className="btn btn-accent btn-lg btn-block"
+                  onClick={generateWebsiteContent}
+                  disabled={loading || Boolean(currentField) || missing.length > 0}
+                  id="generate-website-btn"
+                >
+                  {loading ? <span className="spinner" /> : null}
+                  {loading ? loadingStage : "Choose a design"}
+                  {!loading && <Icon name="arrowRight" className="arrow" />}
+                </button>
 
-                  <div className="btn-row">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => {
-                        setResult(null);
-                        setCurrentField(null);
-                      }}
-                    >
-                      ← Edit Brief
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={handleStartAgain}
-                    >
-                      ↺ Start Over
-                    </button>
-                  </div>
-                </div>
-              </div>
+                <button type="button" className="btn btn-ghost btn-block" onClick={() => goToStep(0)}>
+                  <Icon name="arrowLeft" /> Back to description
+                </button>
+              </aside>
             </div>
-          </div>
+          </section>
+        )}
+
+        {/* ============ STEP 3: DESIGN ============ */}
+        {showTemplates && result?.data && (
+          <TemplateSelector
+            selectedTemplate={selectedTemplate}
+            recommendedTemplate={recommendedTemplate}
+            onSelect={setSelectedTemplate}
+            onContinue={openEditor}
+            onBack={() => goToStep(1)}
+          />
         )}
       </main>
 
-      {/* Studio Full-Width Footer */}
-      <footer className="app-footer">
-        <div className="app-footer-inner">
-          <div className="footer-left">
-            <img src={logoMarkImg} alt="MakeSite" className="footer-logo-mark" />
-            <span className="footer-brand-tag">MakeSite Studio</span>
-            <span className="footer-sep">•</span>
-            <span className="footer-desc">Autonomous Static Web Generator</span>
-          </div>
-          <div className="footer-center">
-            <span className="footer-status-pill">
-              <span className="footer-status-dot" />
-              Engine Online &bull; v2.0
-            </span>
-          </div>
-          <div className="footer-right">
-            <span>&copy; {new Date().getFullYear()} MakeSite. Crafted for speed & precision.</span>
-          </div>
-        </div>
+      <footer className="studio-footer">
+        <span>© {new Date().getFullYear()} MakeSite</span>
+        <span>Your site is a single HTML file. Host it anywhere.</span>
       </footer>
-    </div>
-  );
-}
 
-// Blueprint Field Component with Fact Verification Badges
-function BlueprintField({
-  label,
-  field,
-  value,
-  isRequired,
-  isEditing,
-  onChange,
-  isConfirmed,
-  onToggleConfirm,
-}) {
-  const hasValue = Boolean(value && String(value).trim().length > 0);
-  return (
-    <div className={`field-card ${isEditing ? "editing" : ""} ${isRequired && !hasValue ? "required-missing" : ""}`}>
-      <div className="field-header">
-        <span className="field-label">{label}</span>
-        <div className="field-tags-group">
-          {isRequired && !hasValue && <span className="field-required">Required</span>}
-          {hasValue && (
-            <button
-              type="button"
-              className={`field-verify-pill ${isConfirmed ? "confirmed" : "pending"}`}
-              onClick={() => onToggleConfirm && onToggleConfirm(field)}
-              title={isConfirmed ? "Confirmed by you. Click to toggle." : "Click to confirm this fact is accurate"}
-            >
-              {isConfirmed ? "✓ Confirmed" : "⚠️ Unconfirmed"}
-            </button>
-          )}
-        </div>
-      </div>
-      <div>
-        {isEditing ? (
-          <input
-            type="text"
-            className="field-input"
-            value={value || ""}
-            placeholder={`Enter ${label.toLowerCase()}...`}
-            onChange={(e) => onChange(field, e.target.value)}
-          />
-        ) : (
-          <div className={`field-value ${!hasValue ? "empty" : ""}`}>
-            {value || (isRequired ? "Required — please enter" : "Not specified")}
-          </div>
-        )}
-      </div>
+      {overlays}
     </div>
   );
 }
