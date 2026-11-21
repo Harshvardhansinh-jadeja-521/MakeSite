@@ -165,13 +165,12 @@ function TemplateSelector({ selectedTemplate, recommendedTemplate, onSelect, onC
           <h1 className="page-title">Pick a design</h1>
           <p className="lede">You can switch designs any time in the editor.</p>
         </div>
-        <div className="segmented" role="tablist" aria-label="Filter designs">
+        <div className="segmented" role="group" aria-label="Filter designs">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
-              role="tab"
-              aria-selected={filter === f.id}
+              aria-pressed={filter === f.id}
               className={filter === f.id ? "active" : ""}
               onClick={() => setFilter(f.id)}
             >

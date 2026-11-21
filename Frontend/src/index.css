@@ -382,8 +382,8 @@ h3 {
 /* ---------- Toast ---------- */
 .toast {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  right: max(24px, env(safe-area-inset-right));
   left: auto;
   z-index: 3000;
   display: flex;
@@ -537,6 +537,90 @@ h3 {
   background: var(--primary);
   color: #fff;
   box-shadow: 0 4px 14px -6px rgba(37, 99, 235, 0.9);
+}
+
+/* --------------------------------------------------------------------------
+   Web Interface Guidelines: touch, typography, a11y helpers
+   -------------------------------------------------------------------------- */
+html {
+  -webkit-tap-highlight-color: rgba(37, 99, 235, 0.2);
+  text-size-adjust: 100%;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.tabular,
+.count,
+.composer-count,
+.ring span {
+  font-variant-numeric: tabular-nums;
+}
+
+[id] {
+  scroll-margin-top: 88px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 4000;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 0.2s var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.modal,
+.editor-panel,
+.export-menu {
+  overscroll-behavior: contain;
+}
+
+.modal-backdrop {
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+select,
+option {
+  background-color: var(--bg-2);
+  color: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

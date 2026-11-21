@@ -276,7 +276,7 @@ function WebsitePreview({
     } catch (err) {
       console.warn("AI Polish error:", err);
       const reqInfo = err?.requestId ? ` (Ref: ${err.requestId})` : "";
-      showToast(`${err?.detail || "Couldn't get suggestions right now"}${reqInfo}`);
+      showToast(`${err?.detail || "Couldn’t get suggestions right now"}${reqInfo}`);
     } finally {
       setPolishingField(null);
     }
@@ -647,7 +647,7 @@ Built with MakeSite AI Engine.
       onClick={() => handleAiPolish(field, value, tone)}
       disabled={polishingField === field}
     >
-      {polishingField === field ? <span className="spinner" /> : <Icon name="sparkles" size={13} />}
+      {polishingField === field ? <span className="spinner" aria-hidden="true" /> : <Icon name="sparkles" size={13} />}
       {polishingField === field ? "Rewriting…" : "Rewrite"}
     </button>
   );
@@ -660,7 +660,7 @@ Built with MakeSite AI Engine.
           <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} title="Back to designs">
             <Icon name="arrowLeft" /> <span className="tb-hide">Designs</span>
           </button>
-          <img src={logoImg} alt="MakeSite" className="tb-logo" />
+          <img src={logoImg} alt="MakeSite" width={67} height={22} className="tb-logo" />
           <label className="tb-select">
             <span className="sr-only">Design</span>
             <select
@@ -678,13 +678,14 @@ Built with MakeSite AI Engine.
         </div>
 
         <div className="tb-group tb-center">
-          <div className="segmented" aria-label="Device size">
+          <div className="segmented" role="group" aria-label="Device size">
             {DEVICE_OPTIONS.map(([id, label, icon]) => (
               <button
                 key={id}
                 type="button"
                 className={deviceMode === id ? "active" : ""}
                 onClick={() => setDeviceMode(id)}
+                aria-pressed={deviceMode === id}
                 aria-label={label}
                 title={label}
               >
@@ -693,11 +694,12 @@ Built with MakeSite AI Engine.
             ))}
           </div>
           {deviceMode !== "desktop" && viewMode === "preview" && (
-            <div className="segmented" aria-label="Frame">
+            <div className="segmented" role="group" aria-label="Frame">
               <button
                 type="button"
                 className={frameScrollMode === "screen" ? "active" : ""}
                 onClick={() => setFrameScrollMode("screen")}
+                aria-pressed={frameScrollMode === "screen"}
                 title="Scroll inside the device screen"
               >
                 Screen
@@ -706,17 +708,19 @@ Built with MakeSite AI Engine.
                 type="button"
                 className={frameScrollMode === "full" ? "active" : ""}
                 onClick={() => setFrameScrollMode("full")}
+                aria-pressed={frameScrollMode === "full"}
                 title="Show the whole page"
               >
                 Full page
               </button>
             </div>
           )}
-          <div className="segmented" aria-label="View">
+          <div className="segmented" role="group" aria-label="View">
             <button
               type="button"
               className={viewMode === "preview" ? "active" : ""}
               onClick={() => setViewMode("preview")}
+              aria-pressed={viewMode === "preview"}
               aria-label="Preview"
               title="Preview"
             >
@@ -726,6 +730,7 @@ Built with MakeSite AI Engine.
               type="button"
               className={viewMode === "code" ? "active" : ""}
               onClick={() => setViewMode("code")}
+              aria-pressed={viewMode === "code"}
               aria-label="HTML code"
               title="HTML code"
             >
@@ -739,6 +744,7 @@ Built with MakeSite AI Engine.
             type="button"
             className={`btn btn-sm ${isEditing ? "btn-primary" : ""}`}
             onClick={() => setIsEditing(!isEditing)}
+            aria-pressed={isEditing}
             id="toggle-edit-mode-btn"
           >
             <Icon name={isEditing ? "check" : "pencil"} />
@@ -812,7 +818,7 @@ Built with MakeSite AI Engine.
       </header>
 
       {toastMessage && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" aria-live="polite">
           {toastMessage}
         </div>
       )}
@@ -851,7 +857,7 @@ Built with MakeSite AI Engine.
                 <>
                   <div className="field reveal">
                     <label htmlFor="edit-business-name">Business name</label>
-                    <input
+                    <input name="business-name" autoComplete="off"
                       id="edit-business-name"
                       className="input"
                       type="text"
@@ -861,7 +867,7 @@ Built with MakeSite AI Engine.
                   </div>
                   <div className="field reveal" style={{ "--i": 1 }}>
                     <label htmlFor="edit-category">Type of business</label>
-                    <input
+                    <input name="category" autoComplete="off"
                       id="edit-category"
                       className="input"
                       type="text"
@@ -874,7 +880,7 @@ Built with MakeSite AI Engine.
                       <label htmlFor="edit-hero-title">Headline</label>
                       {polishButton("hero_title", heroTitle, "punchy, memorable, and modern")}
                     </div>
-                    <input
+                    <input name="hero-title" autoComplete="off"
                       id="edit-hero-title"
                       className="input"
                       type="text"
@@ -888,7 +894,7 @@ Built with MakeSite AI Engine.
                       <label htmlFor="edit-hero-desc">Intro text</label>
                       {polishButton("hero_description", heroDesc, "compelling value proposition")}
                     </div>
-                    <textarea
+                    <textarea name="hero-desc" autoComplete="off"
                       id="edit-hero-desc"
                       className="textarea"
                       rows={3}
@@ -899,7 +905,7 @@ Built with MakeSite AI Engine.
                   </div>
                   <div className="field reveal" style={{ "--i": 4 }}>
                     <label htmlFor="edit-hero-cta">Button text</label>
-                    <input
+                    <input name="hero-cta" autoComplete="off"
                       id="edit-hero-cta"
                       className="input"
                       type="text"
@@ -917,7 +923,7 @@ Built with MakeSite AI Engine.
                     <label htmlFor="edit-about-text">About your business</label>
                     {polishButton("about", aboutText, "warm, authentic, and trust-building")}
                   </div>
-                  <textarea
+                  <textarea name="about-text" autoComplete="off"
                     id="edit-about-text"
                     className="textarea"
                     rows={8}
@@ -979,7 +985,7 @@ Built with MakeSite AI Engine.
                 <>
                   <div className="field reveal">
                     <label htmlFor="edit-location">Address or area</label>
-                    <input
+                    <input name="location" autoComplete="off"
                       id="edit-location"
                       className="input"
                       type="text"
@@ -989,18 +995,18 @@ Built with MakeSite AI Engine.
                   </div>
                   <div className="field reveal" style={{ "--i": 1 }}>
                     <label htmlFor="edit-hours">Opening hours</label>
-                    <input
+                    <input name="hours" autoComplete="off"
                       id="edit-hours"
                       className="input"
                       type="text"
                       value={hours}
                       onChange={(e) => handleUpdateDataField("hours", e.target.value)}
-                      placeholder="Mon–Sat, 9 AM – 9 PM"
+                      placeholder="e.g. Mon–Sat, 9 AM – 9 PM…"
                     />
                   </div>
                   <div className="field reveal" style={{ "--i": 2 }}>
                     <label htmlFor="edit-contact">Phone or email</label>
-                    <input
+                    <input name="contact" autoComplete="off"
                       id="edit-contact"
                       className="input"
                       type="text"
@@ -1099,19 +1105,19 @@ function ItemList({
               <Icon name="trash" size={14} />
             </button>
           </div>
-          <input
+          <input autoComplete="off"
             className="input"
             type="text"
             aria-label={primaryLabel}
-            placeholder={primaryLabel}
+            placeholder={`${primaryLabel}…`}
             value={item[primaryKey] || ""}
             onChange={(e) => onChange(idx, primaryKey, e.target.value)}
           />
-          <textarea
+          <textarea autoComplete="off"
             className="textarea"
             rows={2}
             aria-label={secondaryLabel}
-            placeholder={secondaryLabel}
+            placeholder={`${secondaryLabel}…`}
             value={item[secondaryKey] || ""}
             onChange={(e) => onChange(idx, secondaryKey, e.target.value)}
           />

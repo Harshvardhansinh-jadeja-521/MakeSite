@@ -4,7 +4,7 @@ import Icon from "./Icons";
 
 const ERROR_MESSAGES = {
   "not-allowed": "Microphone access was blocked. Allow it in your browser settings.",
-  "no-speech": "Didn't catch anything. Try again.",
+  "no-speech": "Didn’t catch anything. Try again.",
   "audio-capture": "No microphone found.",
   network: "Voice input needs an internet connection.",
 };

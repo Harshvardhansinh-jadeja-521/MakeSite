@@ -24,15 +24,22 @@ export default function HistoryModal({ onClose, user, onLoadProject, onProjectsC
     let active = true;
     fetchUserProjects()
       .then((data) => active && setProjects(data?.projects || []))
-      .catch(() => active && setError("Couldn't load your saved websites. Please try again."))
+      .catch(() => active && setError("Couldn’t load your saved websites. Close this and try again."))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, []);
 
+  // Close on Escape
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const handleDelete = async (project) => {
-    if (!window.confirm(`Delete “${project.title}”? This can't be undone.`)) return;
+    if (!window.confirm(`Delete “${project.title}”? This can’t be undone.`)) return;
     setDeletingId(project.id);
     try {
       await deleteProjectById(project.id);
@@ -40,7 +47,7 @@ export default function HistoryModal({ onClose, user, onLoadProject, onProjectsC
       setProjects(next);
       onProjectsChange?.(next);
     } catch (err) {
-      setError(err.detail || "Couldn't delete that website.");
+      setError(err.detail || "Couldn’t delete that website. Check your connection and try again.");
     } finally {
       setDeletingId(null);
     }
@@ -77,15 +84,18 @@ export default function HistoryModal({ onClose, user, onLoadProject, onProjectsC
         {projects.length > 4 && (
           <input
             type="search"
+            name="history-filter"
+            autoComplete="off"
+            aria-label="Filter saved websites"
             className="input history-search"
-            placeholder="Filter by name, category or location"
+            placeholder="Filter by name, category or location…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         )}
 
         {error && (
-          <div className="notice notice-error history-error">
+          <div className="notice notice-error history-error" role="alert">
             <Icon name="alert" />
             <span>{error}</span>
           </div>
@@ -93,14 +103,14 @@ export default function HistoryModal({ onClose, user, onLoadProject, onProjectsC
 
         <div className="history-body">
           {loading ? (
-            <div className="history-skeleton" aria-label="Loading">
+            <div className="history-skeleton" role="status" aria-label="Loading saved websites…">
               {[0, 1, 2].map((i) => (
                 <span key={i} />
               ))}
             </div>
           ) : filtered.length === 0 ? (
             <p className="history-empty">
-              {q ? "Nothing matches that filter." : "No saved websites yet. Build one and save it, and it'll show up here."}
+              {q ? "Nothing matches that filter." : "No saved websites yet. Build one and save it, and it’ll show up here."}
             </p>
           ) : (
             <ul className="history-list">
@@ -110,7 +120,7 @@ export default function HistoryModal({ onClose, user, onLoadProject, onProjectsC
                     <span className="history-name">{p.title}</span>
                     <span className="history-meta">{[p.category, p.location].filter(Boolean).join(" · ")}</span>
                   </button>
-                  <span className="history-date">{formatDate(p.updated_at || p.created_at)}</span>
+                  <span className="history-date tabular">{formatDate(p.updated_at || p.created_at)}</span>
                   <div className="history-actions">
                     <button type="button" className="btn btn-sm" onClick={() => handleOpen(p)}>
                       Open

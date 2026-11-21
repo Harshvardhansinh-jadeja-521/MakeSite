@@ -34,7 +34,7 @@ const FIELDS = [
 const FIELD_LABEL = Object.fromEntries(FIELDS.map((f) => [f.key, f.label]));
 
 const QUESTIONS = {
-  business_name: "What's the name of your business?",
+  business_name: "What’s the name of your business?",
   category: "What kind of business is it?",
   location: "Where is it located?",
   contact: "What phone number or email should customers use?",
@@ -63,7 +63,7 @@ const SAMPLE_PROMPTS = [
 
 const FEATURES = [
   { icon: "zap", title: "Seconds, not weeks", text: "Describe your business once. We extract the facts and write the copy." },
-  { icon: "layers", title: "Seven designs", text: "Styles tuned for cafés, clinics, shops, consultants and studios." },
+  { icon: "layers", title: "11 designs", text: "Styles tuned for cafés, salons, clinics, workshops, tutors and studios." },
   { icon: "download", title: "Yours to keep", text: "Edit any text, then download one HTML file you can host anywhere." },
 ];
 
@@ -77,7 +77,7 @@ function validateInputHeuristics(text) {
     return { valid: false, error: "Describe your business in a few sentences to get started." };
   }
   if (clean.length < 15) {
-    return { valid: false, error: "That's a bit short. Add your business name, what you offer, and where you are." };
+    return { valid: false, error: "That’s a bit short. Add your business name, what you offer, and where you are." };
   }
   if (/^[\d\s.,!?:;+\-()]+$/.test(clean)) {
     return { valid: false, error: "Please describe your business in words, not just numbers." };
@@ -99,7 +99,7 @@ function validateInputHeuristics(text) {
     return letters.length >= 6 && !/[aeiouyAEIOUY]/.test(letters);
   });
   if (gibberish.length > 0 && gibberish.length >= words.length * 0.5) {
-    return { valid: false, error: "We couldn't make sense of that. Tell us about your actual business." };
+    return { valid: false, error: "We couldn’t make sense of that. Tell us about your actual business." };
   }
 
   const offTopic = [
@@ -172,6 +172,18 @@ function App() {
       .catch(() => {});
   }, []);
 
+  // Warn before closing the tab while there is unsaved work
+  const hasUnsavedWork = Boolean(result?.data) && !isProjectSaved;
+  useEffect(() => {
+    if (!hasUnsavedWork) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedWork]);
+
   // Restore session and check the backend once on load
   useEffect(() => {
     fetchCurrentUser()
@@ -238,7 +250,7 @@ function App() {
       refreshProjects();
       showToast("Saved.");
     } catch (err) {
-      showToast(err?.detail || "Couldn't save. Please try again.");
+      showToast(err?.detail || "Couldn’t save. Please try again.");
     }
   };
 
@@ -280,7 +292,7 @@ function App() {
       setDescriptionError(
         err.status && err.detail
           ? `${err.detail}${ref}`
-          : `Can't reach the MakeSite server at ${API_BASE_URL}. Make sure the backend is running.${ref}`
+          : `Can’t reach the MakeSite server at ${API_BASE_URL}. Make sure the backend is running.${ref}`
       );
       setResult(null);
     } finally {
@@ -305,7 +317,7 @@ function App() {
       setCurrentField(missing[0] || null);
     } catch (err) {
       const ref = err.requestId ? ` (ref ${err.requestId})` : "";
-      setClarificationError(`${err.detail || "That doesn't look right. Please try again."}${ref}`);
+      setClarificationError(`${err.detail || "That doesn’t look right. Please try again."}${ref}`);
     } finally {
       setIsValidatingClarification(false);
     }
@@ -350,7 +362,7 @@ function App() {
           d.contact && { question: "How do I get in touch?", answer: `You can reach us at ${d.contact}.` },
         ].filter(Boolean),
       });
-      showToast("Couldn't reach the writer, so we started you with basic copy. You can edit everything.");
+      showToast("Couldn’t reach the writer, so we started you with basic copy. You can edit everything.");
     } finally {
       setShowTemplates(true);
       setLoading(false);
@@ -500,12 +512,21 @@ function App() {
 
   return (
     <div className="studio">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
       <div className="aurora" aria-hidden="true" />
 
       <header className="studio-header">
         <div className="studio-header-inner">
-          <button type="button" className="brand-btn" onClick={handleStartAgain} title="Start a new website">
-            <img src={logoImg} alt="MakeSite" className="brand-logo" />
+          <button
+            type="button"
+            className="brand-btn"
+            onClick={handleStartAgain}
+            title="Start a new website"
+            aria-label="MakeSite: start a new website"
+          >
+            <img src={logoImg} alt="" width={91} height={30} className="brand-logo" fetchPriority="high" />
           </button>
 
           <nav className="steps" aria-label="Progress">
@@ -536,7 +557,7 @@ function App() {
                   <span className="hide-sm">Saved</span>
                   {projectCount > 0 && <span className="count">{projectCount}</span>}
                 </button>
-                <span className="avatar" title={user.email}>
+                <span className="avatar" title={user.email} aria-hidden="true" translate="no">
                   {(user.name || user.email).charAt(0).toUpperCase()}
                 </span>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout} aria-label="Sign out" title="Sign out">
@@ -552,12 +573,12 @@ function App() {
         </div>
       </header>
 
-      <main className="studio-main">
+      <main className="studio-main" id="main-content" tabIndex={-1}>
         {backendOffline && (
           <div className="notice notice-warn offline-notice" role="status">
             <Icon name="alert" />
             <span>
-              <strong>Can't reach the MakeSite server.</strong> Start the backend at {API_BASE_URL} and reload.
+              <strong>Can’t reach the MakeSite server.</strong> Start the backend at {API_BASE_URL} and reload.
             </span>
           </div>
         )}
@@ -573,7 +594,7 @@ function App() {
               Your business, <span className="gradient-text">online in a minute.</span>
             </h1>
             <p className="lede reveal" style={{ "--i": 2 }}>
-              Tell us what you do in a few sentences, in English or Hinglish. We'll write the copy,
+              Tell us what you do in a few sentences, in English or Hinglish. We’ll write the copy,
               pick a design and hand you a website ready to publish.
             </p>
 
@@ -583,8 +604,10 @@ function App() {
               </label>
               <textarea
                 id="business-description-input"
+                name="business-description"
+                autoComplete="off"
                 className="composer-input"
-                placeholder="e.g. Sharma Hardware on MG Road, Pune. Paints, tools, plumbing and electrical supplies. Open 9 to 8, closed Sundays. Call 98220 12345."
+                placeholder="e.g. Sharma Hardware on MG Road, Pune. Paints, tools, plumbing and electrical supplies. Open 9 to 8, closed Sundays. Call 98220 12345…"
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value);
@@ -602,7 +625,7 @@ function App() {
                     if (descriptionError) setDescriptionError("");
                   }}
                 />
-                <span className="composer-count">{description.length} chars · Ctrl+Enter</span>
+                <span className="composer-count">{description.length.toLocaleString()} chars · Ctrl&nbsp;+&nbsp;Enter</span>
                 <button
                   type="button"
                   className="btn btn-accent btn-lg"
@@ -661,7 +684,7 @@ function App() {
           <section className="review" key="review">
             <div className="section-head reveal">
               <h1 className="page-title">Check the details</h1>
-              <p className="lede">Here's what we picked up. Whatever is here goes on your site, so fix anything that's off.</p>
+              <p className="lede">Here’s what we picked up. Whatever is here goes on your site, so fix anything that’s off.</p>
             </div>
 
             <div className="review-grid">
@@ -692,6 +715,8 @@ function App() {
                           {isEditingInfo ? (
                             <input
                               type="text"
+                              name={f.key}
+                              autoComplete="off"
                               className="input"
                               value={value || ""}
                               onChange={(e) => handleFieldChange(f.key, e.target.value)}
@@ -717,7 +742,7 @@ function App() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="muted">None found. We'll suggest some based on your type of business.</p>
+                    <p className="muted">None listed, so your site won’t show a services section. Add them under Edit text in the editor if you want one.</p>
                   )}
                 </div>
 
@@ -729,7 +754,9 @@ function App() {
                     <div className="ask-row">
                       <input
                         id="clarify-input"
+                        name="clarify"
                         type="text"
+                        autoComplete="off"
                         className={`input ${clarificationError ? "has-error" : ""}`}
                         value={clarificationAnswer}
                         onChange={(e) => {
@@ -755,7 +782,13 @@ function App() {
                         onClick={handleClarificationSubmit}
                         disabled={isValidatingClarification || !clarificationAnswer.trim()}
                       >
-                        {isValidatingClarification ? <span className="spinner" /> : "Add"}
+                        {isValidatingClarification ? (
+                          <>
+                            <span className="spinner" aria-hidden="true" /> Checking…
+                          </>
+                        ) : (
+                          "Add"
+                        )}
                       </button>
                     </div>
                     {clarificationError && (

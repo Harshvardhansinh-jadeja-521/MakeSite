@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./AuthModal.css";
 import Icon from "./Icons";
 import { registerUser, loginUser, saveProject } from "../api";
@@ -16,6 +16,20 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Close on Escape
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !loading) {
+        setError("");
+        setMode(null);
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen) return null;
 
@@ -70,7 +84,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
       onAuthSuccess?.(authRes.user, savedProject);
       handleClose();
     } catch (err) {
-      setError(err.detail || err.message || "Couldn't sign you in. Check your details and try again.");
+      setError(err.detail || err.message || "Couldn’t sign you in. Check your details and try again.");
     } finally {
       setLoading(false);
     }
@@ -100,11 +114,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
         <h2 id="auth-title" className="modal-title">{title}</h2>
         <p className="modal-sub">{subtitle}</p>
 
-        <div className="segmented auth-tabs" role="tablist">
+        <div className="segmented auth-tabs" role="group" aria-label="Account">
           <button
             type="button"
-            role="tab"
-            aria-selected={!isRegister}
+            aria-pressed={!isRegister}
             className={!isRegister ? "active" : ""}
             onClick={() => {
               setMode("login");
@@ -115,8 +128,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={isRegister}
+            aria-pressed={isRegister}
             className={isRegister ? "active" : ""}
             onClick={() => {
               setMode("register");
@@ -133,6 +145,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
               <label className="label" htmlFor="auth-name">Name</label>
               <input
                 id="auth-name"
+                name="name"
                 className="input"
                 type="text"
                 value={name}
@@ -146,8 +159,12 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
             <label className="label" htmlFor="auth-email">Email</label>
             <input
               id="auth-email"
+              name="email"
               className="input"
               type="email"
+              inputMode="email"
+              spellCheck={false}
+              autoCapitalize="none"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
@@ -159,9 +176,10 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
             <label className="label" htmlFor="auth-password">Password</label>
             <input
               id="auth-password"
+              name="password"
               className="input"
               type="password"
-              placeholder={isRegister ? "At least 6 characters" : ""}
+              placeholder={isRegister ? "At least 6 characters…" : ""}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={isRegister ? "new-password" : "current-password"}
@@ -177,7 +195,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, project = nu
           )}
 
           <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={loading}>
-            {loading && <span className="spinner" />}
+            {loading && <span className="spinner" aria-hidden="true" />}
             {loading
               ? "Please wait…"
               : isSaveFlow

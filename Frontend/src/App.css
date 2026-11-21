@@ -3,7 +3,7 @@
    ========================================================================== */
 
 .studio {
-  --gutter: clamp(16px, 4vw, 64px);
+  --gutter: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
   position: relative;
   display: flex;
   flex-direction: column;
