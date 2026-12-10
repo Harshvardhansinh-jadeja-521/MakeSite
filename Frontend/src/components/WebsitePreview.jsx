@@ -678,7 +678,7 @@ Built with MakeSite AI Engine.
         </div>
 
         <div className="tb-group tb-center">
-          <div className="segmented" role="group" aria-label="Device size">
+          <div className="segmented tb-devices" role="group" aria-label="Device size">
             {DEVICE_OPTIONS.map(([id, label, icon]) => (
               <button
                 key={id}
@@ -748,7 +748,7 @@ Built with MakeSite AI Engine.
             id="toggle-edit-mode-btn"
           >
             <Icon name={isEditing ? "check" : "pencil"} />
-            {isEditing ? "Done" : "Edit text"}
+            <span className="tb-label">{isEditing ? "Done" : "Edit text"}</span>
           </button>
 
           {user && onOpenHistoryModal && (
@@ -772,7 +772,7 @@ Built with MakeSite AI Engine.
             id="tb-save-project-btn"
           >
             <Icon name={user && isProjectSaved ? "check" : "save"} />
-            {user && isProjectSaved ? "Saved" : "Save"}
+            <span className="tb-label">{user && isProjectSaved ? "Saved" : "Save"}</span>
           </button>
 
           <div className="export" ref={exportRef}>
@@ -786,7 +786,7 @@ Built with MakeSite AI Engine.
               id="download-website-zip-btn"
             >
               {downloading ? <span className="spinner" /> : <Icon name="download" />}
-              {downloading ? "Packaging…" : "Download"}
+              <span className="tb-label">{downloading ? "Packaging…" : "Download"}</span>
             </button>
             {exportOpen && (
               <div className="export-menu" role="menu">

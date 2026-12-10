@@ -612,10 +612,14 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1000px) {
   .studio-header-inner {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto 1fr auto;
   }
 
   .steps {
+    justify-self: center;
+  }
+
+  .step:not(.is-current) .step-label {
     display: none;
   }
 
@@ -660,6 +664,126 @@
   .studio-footer {
     flex-direction: column;
     gap: 4px;
+  }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 680px) {
+  .studio-header-inner {
+    gap: 10px;
+  }
+
+  .brand-logo {
+    height: 26px;
+  }
+
+  .step .step-label {
+    display: none;
+  }
+
+  .steps-bar {
+    display: none;
+  }
+
+  .hero-title {
+    font-size: clamp(34px, 10.5vw, 44px);
+  }
+
+  .composer-bar {
+    flex-wrap: wrap;
+  }
+
+  .composer-bar .btn-lg {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+  }
+
+  .examples {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .examples::-webkit-scrollbar {
+    display: none;
+  }
+
+  .examples .chip {
+    flex-shrink: 0;
+    min-height: 40px;
+  }
+
+  .examples > span {
+    flex-shrink: 0;
+  }
+
+  .feature {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: start;
+    padding: 14px 16px;
+  }
+
+  .feature-icon {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .feature p {
+    margin: 0;
+  }
+
+  /* Review: readiness + next step first, details below */
+  .summary {
+    order: -1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 16px;
+    align-items: center;
+  }
+
+  .summary .ring {
+    --size: 64px;
+    margin: 0;
+  }
+
+  .summary .ring span {
+    font-size: 15px;
+  }
+
+  .summary > :not(.ring):not(div:nth-child(2)) {
+    grid-column: 1 / -1;
+  }
+
+  .summary .checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+
+  .panel-head .btn {
+    min-height: 40px;
+  }
+
+  .ask-row {
+    flex-wrap: wrap;
+  }
+
+  .ask-row .input {
+    flex: 1 1 100%;
+  }
+
+  .ask-row .btn {
+    flex: 1;
+    justify-content: center;
   }
 }
 

@@ -238,7 +238,31 @@
     display: none;
   }
 
+  .design-bar {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 10px;
+  }
+
   .design-bar .btn-accent {
+    flex: 1;
+    justify-content: center;
     margin-left: auto;
+  }
+
+  .design-head {
+    gap: 14px;
+  }
+
+  .design-head .segmented {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .design-head .segmented button {
+    flex: 1;
+    min-height: 40px;
+    white-space: nowrap;
   }
 }
