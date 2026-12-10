@@ -23,7 +23,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.getenv("MAKESITE_DB_PATH", os.path.join(BASE_DIR, "makesite.db"))
+# On Vercel the code folder is read-only; without Postgres, fall back to /tmp
+# (temporary: data resets when the function instance is recycled).
+_DEFAULT_DB = "/tmp/makesite.db" if os.getenv("VERCEL") else os.path.join(BASE_DIR, "makesite.db")
+DB_PATH = os.getenv("MAKESITE_DB_PATH", _DEFAULT_DB)
 DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
 IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
