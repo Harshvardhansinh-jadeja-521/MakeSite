@@ -7,7 +7,8 @@
 
 export const API_BASE_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
-  "http://127.0.0.1:8000";
+  // Production (Vercel) serves the API from the same origin under /api
+  (import.meta.env?.PROD ? "/api" : "http://127.0.0.1:8000");
 
 const AUTH_TOKEN_KEY = "makesite_auth_token";
 

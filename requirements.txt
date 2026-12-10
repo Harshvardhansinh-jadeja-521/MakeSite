@@ -1,0 +1,7 @@
+# Python dependencies for the Vercel function (api/index.py -> Backend/).
+# Keep in sync with Backend/requirements.txt.
+fastapi
+groq
+python-dotenv
+pydantic
+psycopg[binary]

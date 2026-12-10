@@ -1,0 +1,19 @@
+# Never upload secrets or local data
+.env
+*.env
+.env.*
+Backend/*.db
+Backend/*.db-shm
+Backend/*.db-wal
+Backend/db_preview.html
+Backend/__pycache__
+Backend/test_*.py
+Backend/view_db.py
+
+# Local tooling
+.claude
+.agents
+skills-lock.json
+design-system
+Frontend/node_modules
+Frontend/dist

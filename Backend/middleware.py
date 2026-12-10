@@ -1,3 +1,4 @@
+import os
 import time
 import uuid
 import logging
@@ -17,6 +18,17 @@ logging.basicConfig(
 logger = logging.getLogger("makesite.middleware")
 
 
+def get_client_ip(request: Request, default: str = "unknown") -> str:
+    """Client IP. On Vercel the edge sets x-real-ip / x-forwarded-for to the
+    real visitor address (clients can't spoof it there); elsewhere trust only
+    the socket peer."""
+    if os.getenv("VERCEL"):
+        forwarded = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", "")
+        ip = forwarded.split(",")[0].strip()
+        if ip:
+            return ip
+    return request.client.host if request.client else default
+
 class RequestMonitoringMiddleware(BaseHTTPMiddleware):
     """
     Middleware that:
@@ -29,7 +41,7 @@ class RequestMonitoringMiddleware(BaseHTTPMiddleware):
         request.state.request_id = request_id
 
         start_time = time.perf_counter()
-        client_ip = request.client.host if request.client else "unknown"
+        client_ip = get_client_ip(request)
 
         try:
             response = await call_next(request)
@@ -73,7 +85,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.url.path in self.exempt_paths or request.method == "OPTIONS":
             return await call_next(request)
 
-        client_ip = request.client.host if request.client else "127.0.0.1"
+        client_ip = get_client_ip(request, "127.0.0.1")
         now = time.time()
         window_start = now - self.window_seconds
 

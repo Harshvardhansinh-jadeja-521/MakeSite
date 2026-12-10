@@ -1,5 +1,11 @@
 """
-MakeSite AI - SQLite Database and Training Data Storage Engine.
+MakeSite AI - Database and Training Data Storage Engine.
+
+Runs on Postgres when DATABASE_URL (or POSTGRES_URL) is set - e.g. Neon on
+Vercel - and on a local SQLite file otherwise, so local development needs no
+setup. All queries are written once with `?` placeholders; the thin adapter
+below translates them for Postgres.
+
 Handles:
 - User accounts & secure authentication (PBKDF2-HMAC-SHA256)
 - User sessions & token management
@@ -12,21 +18,89 @@ import json
 import sqlite3
 import hashlib
 import secrets
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 
-# Database file location
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.getenv("MAKESITE_DB_PATH", os.path.join(BASE_DIR, "makesite.db"))
+DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
+IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+if IS_POSTGRES:
+    import psycopg
+    from psycopg.rows import dict_row
+
+    IntegrityError = (sqlite3.IntegrityError, psycopg.IntegrityError)
+else:
+    IntegrityError = (sqlite3.IntegrityError,)
 
 
-def get_db_connection() -> sqlite3.Connection:
-    """Creates a configured connection with WAL mode and foreign keys enabled."""
+class _Cursor:
+    """Wraps a DB-API cursor so `?` queries and `lastrowid` work on both engines."""
+
+    def __init__(self, raw):
+        self._raw = raw
+        self.lastrowid = None
+
+    def execute(self, sql: str, params=(), returning_id: bool = False):
+        if IS_POSTGRES:
+            sql = sql.replace("?", "%s")
+            if returning_id:
+                sql = sql.rstrip().rstrip(";") + " RETURNING id"
+        self._raw.execute(sql, tuple(params))
+        if returning_id:
+            self.lastrowid = self._raw.fetchone()["id"] if IS_POSTGRES else self._raw.lastrowid
+        return self
+
+    def fetchone(self):
+        return self._raw.fetchone()
+
+    def fetchall(self):
+        return self._raw.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._raw.rowcount
+
+
+class _Connection:
+    def __init__(self, raw):
+        self._raw = raw
+
+    def cursor(self):
+        return _Cursor(self._raw.cursor())
+
+    def commit(self):
+        self._raw.commit()
+
+
+def _connect():
+    if IS_POSTGRES:
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA foreign_keys=ON;")
     return conn
+
+
+@contextmanager
+def get_db_connection():
+    """Opens a connection, commits on success, rolls back on error, always closes."""
+    raw = _connect()
+    try:
+        yield _Connection(raw)
+        raw.commit()
+    except Exception:
+        raw.rollback()
+        raise
+    finally:
+        raw.close()
+
+
+_ID = "BIGSERIAL PRIMARY KEY" if IS_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
+_NOCASE = "" if IS_POSTGRES else " COLLATE NOCASE"  # emails are lower-cased before storing
 
 
 def init_db():
@@ -35,10 +109,10 @@ def init_db():
         cursor = conn.cursor()
 
         # 1. Users Table
-        cursor.execute("""
+        cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+                id {_ID},
+                email TEXT UNIQUE NOT NULL{_NOCASE},
                 name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
                 salt TEXT NOT NULL,
@@ -50,17 +124,17 @@ def init_db():
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS user_sessions (
                 token TEXT PRIMARY KEY,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 created_at TEXT NOT NULL,
                 expires_at TEXT NOT NULL
             );
         """)
 
         # 3. Saved Projects / History Table
-        cursor.execute("""
+        cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS saved_projects (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                id {_ID},
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 title TEXT NOT NULL,
                 category TEXT,
                 location TEXT,
@@ -73,10 +147,10 @@ def init_db():
         """)
 
         # 4. Training Prompts Table (Stores all user prompts & AI outputs for future training)
-        cursor.execute("""
+        cursor.execute(f"""
             CREATE TABLE IF NOT EXISTS training_prompts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                id {_ID},
+                user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
                 request_id TEXT,
                 prompt_type TEXT NOT NULL,
                 prompt_text TEXT NOT NULL,
@@ -142,7 +216,7 @@ def create_user(email: str, name: str, password: str) -> dict:
             cursor.execute("""
                 INSERT INTO users (email, name, password_hash, salt, created_at)
                 VALUES (?, ?, ?, ?, ?)
-            """, (clean_email, clean_name, pwd_hash, salt, now_iso))
+            """, (clean_email, clean_name, pwd_hash, salt, now_iso), returning_id=True)
             conn.commit()
             user_id = cursor.lastrowid
             return {
@@ -151,7 +225,7 @@ def create_user(email: str, name: str, password: str) -> dict:
                 "name": clean_name,
                 "created_at": now_iso
             }
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             raise ValueError(f"An account with email '{clean_email}' already exists.")
 
 
@@ -275,7 +349,7 @@ def save_project(
             """, (
                 user_id, title, category, location, template_id,
                 b_data_str, w_content_str, now_iso, now_iso
-            ))
+            ), returning_id=True)
             project_id = cursor.lastrowid
 
         conn.commit()
@@ -404,7 +478,7 @@ def log_training_prompt(
         """, (
             user_id, request_id, prompt_type, prompt_text.strip(),
             meta_str, out_str, 1 if is_successful else 0, now_iso
-        ))
+        ), returning_id=True)
         conn.commit()
         return cursor.lastrowid
 
