@@ -63,7 +63,7 @@ const SAMPLE_PROMPTS = [
 
 const FEATURES = [
   { icon: "zap", title: "Seconds, not weeks", text: "Describe your business once. We extract the facts and write the copy." },
-  { icon: "layers", title: "11 designs", text: "Styles tuned for cafés, salons, clinics, workshops, tutors and studios." },
+  { icon: "layers", title: "25 designs", text: "Styles tuned for restaurants, clinics, gyms, shops, salons, garages and more." },
   { icon: "download", title: "Yours to keep", text: "Edit any text, then download one HTML file you can host anywhere." },
 ];
 
@@ -119,13 +119,27 @@ function recommendTemplateForCategory(cat) {
   const c = String(cat).toLowerCase();
   const has = (...words) => words.some((w) => c.includes(w));
   // Order matters: specific trades first, the broad "tech"/"it" match near the end.
-  if (has("cafe", "coffee", "bakery", "restaurant", "bistro", "tea", "chai")) return "warm-artisan";
+  if (has("bakery", "cake", "dessert", "patisser", "pastry", "cupcake")) return "sugar-crumb";
+  if (has("cafe", "coffee", "bistro", "tea", "chai")) return "warm-artisan";
+  if (has("restaurant", "dhaba", "sweet", "mithai", "catering", "caterer", "kitchen", "food", "biryani")) return "spice-route";
+  if (has("grocery", "kirana", "supermarket", "dairy", "vegetable", "fruit", "provision")) return "fresh-market";
+  if (has("wedding", "event", "decor", "banquet", "jewel")) return "gala-events";
   if (has("salon", "beauty", "parlour", "parlor", "nail", "hair", "makeup", "bridal", "boutique", "fashion", "florist", "flower")) return "rose-atelier";
-  if (has("spa", "wellness", "clinic", "yoga", "massage", "physio", "dental", "ayurved")) return "emerald-wellness";
+  if (has("pet", "vet", "groom", "kennel")) return "paws-care";
+  if (has("clinic", "doctor", "pharma", "chemist", "medical", "dental", "dentist", "diagnostic", "hospital", "lab")) return "care-clinic";
+  if (has("gym", "fitness", "martial", "dance", "crossfit", "boxing")) return "urban-fit";
+  if (has("spa", "wellness", "yoga", "massage", "physio", "ayurved")) return "emerald-wellness";
   if (has("hotel", "homestay", "resort", "travel", "tour", "hostel", "guest house", "holiday", "beach")) return "coastal-breeze";
-  if (has("construct", "contractor", "plumb", "electric", "mechanic", "garage", "repair", "hardware", "carpent", "weld", "workshop", "builder", "auto")) return "ironworks";
+  if (has("real estate", "property", "realtor", "broker", "interior")) return "estate-prime";
+  if (has("mobile", "phone", "laptop", "computer", "electronic", "appliance")) return "fix-point";
+  if (has("car ", "bike", "auto", "garage", "mechanic", "tyre", "tire", "detailing", "motor")) return "torque-garage";
+  if (has("photo", "video", "film", "camera")) return "pixel-studio";
+  if (has("nursery", "plant", "garden", "landscap", "farm", "organic")) return "green-thumb";
+  if (has("handicraft", "handloom", "textile", "saree", "sari", "pottery", "craft", "weav")) return "indigo-loom";
+  if (has("construct", "contractor", "plumb", "electric", "repair", "hardware", "carpent", "weld", "workshop", "builder")) return "ironworks";
   if (has("tutor", "tuition", "school", "academy", "coaching", "classes", "education", "daycare", "training", "institute", "learning")) return "bright-academy";
-  if (has("finance", "wealth", "capital", "consult", "tax", "legal", "advisory")) return "corporate-pro";
+  if (has("lawyer", "advocate", "legal", "law firm", "chartered", "accountant", "tax", "notary", "audit")) return "ledger-law";
+  if (has("finance", "wealth", "capital", "consult", "advisory")) return "corporate-pro";
   if (has("tech", "cyber", "software", "dev", "it")) return "tech-bold";
   if (has("design", "studio")) return "minimal-clean";
   return "warm-artisan";

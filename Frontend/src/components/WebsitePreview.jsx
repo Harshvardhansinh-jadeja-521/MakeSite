@@ -18,6 +18,20 @@ const TEMPLATE_OPTIONS = [
   { id: "coastal-breeze", name: "Coastal Breeze" },
   { id: "ironworks", name: "Ironworks" },
   { id: "bright-academy", name: "Bright Academy" },
+  { id: "spice-route", name: "Spice Route" },
+  { id: "fresh-market", name: "Fresh Market" },
+  { id: "care-clinic", name: "Care Clinic" },
+  { id: "ledger-law", name: "Ledger & Law" },
+  { id: "urban-fit", name: "Urban Fit" },
+  { id: "sugar-crumb", name: "Sugar & Crumb" },
+  { id: "estate-prime", name: "Estate Prime" },
+  { id: "torque-garage", name: "Torque Garage" },
+  { id: "pixel-studio", name: "Pixel Studio" },
+  { id: "green-thumb", name: "Green Thumb" },
+  { id: "paws-care", name: "Paws & Care" },
+  { id: "indigo-loom", name: "Indigo Loom" },
+  { id: "gala-events", name: "Gala Events" },
+  { id: "fix-point", name: "Fix Point" },
 ];
 
 const DEVICE_OPTIONS = [

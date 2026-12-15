@@ -2834,3 +2834,1421 @@
     font-size: 12.5px;
   }
 }
+
+/* ==========================================================================
+   Templates 12-25 (generated from one spec; keep in sync with THEMES in website_generator.py)
+   ========================================================================== */
+
+/* 12. SPICE ROUTE (Restaurants & Sweets) */
+.tpl-spice-route {
+  --tpl-accent: #b4231b;
+  background: #fff8ef;
+  color: #3a1408;
+  font-family: 'Manrope', sans-serif;
+}
+
+.tpl-spice-route .tpl-nav {
+  background: rgba(255, 248, 239, 0.94);
+  border-bottom: 1px solid #f3dcc0;
+}
+
+.tpl-spice-route .tpl-brand-name {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3a1408;
+}
+
+.tpl-spice-route .tpl-brand-badge {
+  background: #fde3d6;
+  color: #b4231b;
+}
+
+.tpl-spice-route .tpl-nav-links a {
+  color: #85583f;
+}
+
+.tpl-spice-route .tpl-nav-cta {
+  background: #b4231b;
+  color: #ffffff !important;
+  border-radius: 12px;
+  padding: 6px 18px;
+}
+
+.tpl-spice-route .tpl-eyebrow-pill {
+  background: #fde3d6;
+  border: 1px solid #f3dcc0;
+  color: #b4231b;
+}
+
+.tpl-spice-route .tpl-hero-headline,
+.tpl-spice-route .tpl-about-header h2,
+.tpl-spice-route .tpl-section-header h2,
+.tpl-spice-route .tpl-service-card h3,
+.tpl-spice-route .tpl-cta-box h2 {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3a1408;
+}
+
+.tpl-spice-route .tpl-hero-subtext,
+.tpl-spice-route .tpl-footer {
+  color: #85583f;
+}
+
+.tpl-spice-route .tpl-btn-primary {
+  background: #b4231b;
+  color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(180, 35, 27, 0.25);
+}
+
+.tpl-spice-route .tpl-btn-secondary {
+  border: 1px solid #f3dcc0;
+  color: #3a1408;
+  border-radius: 12px;
+}
+
+.tpl-spice-route .tpl-info-ribbon,
+.tpl-spice-route .tpl-service-card,
+.tpl-spice-route .tpl-feature-card,
+.tpl-spice-route .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #f3dcc0;
+  border-radius: 18px;
+}
+
+.tpl-spice-route .tpl-about-card,
+.tpl-spice-route .tpl-cta-box {
+  background: #fdebd3;
+  border: 1px solid #f3dcc0;
+  border-radius: 18px;
+}
+
+.tpl-spice-route .tpl-section-badge,
+.tpl-spice-route .service-number {
+  color: #b4231b;
+}
+
+.tpl-spice-route .feature-check-icon {
+  background: #fde3d6;
+  color: #b4231b;
+}
+
+.tpl-spice-route .tpl-footer {
+  border-color: #f3dcc0;
+}
+
+/* 13. FRESH MARKET (Grocery & Kirana) */
+.tpl-fresh-market {
+  --tpl-accent: #15803d;
+  background: #f6fbf3;
+  color: #14321b;
+  font-family: 'Nunito', sans-serif;
+}
+
+.tpl-fresh-market .tpl-nav {
+  background: rgba(246, 251, 243, 0.94);
+  border-bottom: 1px solid #d6ebcf;
+}
+
+.tpl-fresh-market .tpl-brand-name {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #14321b;
+}
+
+.tpl-fresh-market .tpl-brand-badge {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.tpl-fresh-market .tpl-nav-links a {
+  color: #557060;
+}
+
+.tpl-fresh-market .tpl-nav-cta {
+  background: #15803d;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-fresh-market .tpl-eyebrow-pill {
+  background: #dcfce7;
+  border: 1px solid #d6ebcf;
+  color: #15803d;
+}
+
+.tpl-fresh-market .tpl-hero-headline,
+.tpl-fresh-market .tpl-about-header h2,
+.tpl-fresh-market .tpl-section-header h2,
+.tpl-fresh-market .tpl-service-card h3,
+.tpl-fresh-market .tpl-cta-box h2 {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #14321b;
+}
+
+.tpl-fresh-market .tpl-hero-subtext,
+.tpl-fresh-market .tpl-footer {
+  color: #557060;
+}
+
+.tpl-fresh-market .tpl-btn-primary {
+  background: #15803d;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(21, 128, 61, 0.25);
+}
+
+.tpl-fresh-market .tpl-btn-secondary {
+  border: 1px solid #d6ebcf;
+  color: #14321b;
+  border-radius: 999px;
+}
+
+.tpl-fresh-market .tpl-info-ribbon,
+.tpl-fresh-market .tpl-service-card,
+.tpl-fresh-market .tpl-feature-card,
+.tpl-fresh-market .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #d6ebcf;
+  border-radius: 20px;
+}
+
+.tpl-fresh-market .tpl-about-card,
+.tpl-fresh-market .tpl-cta-box {
+  background: #e3f4dc;
+  border: 1px solid #d6ebcf;
+  border-radius: 20px;
+}
+
+.tpl-fresh-market .tpl-section-badge,
+.tpl-fresh-market .service-number {
+  color: #15803d;
+}
+
+.tpl-fresh-market .feature-check-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.tpl-fresh-market .tpl-footer {
+  border-color: #d6ebcf;
+}
+
+/* 14. CARE CLINIC (Doctors & Pharmacy) */
+.tpl-care-clinic {
+  --tpl-accent: #0369a1;
+  background: #f4f8fd;
+  color: #0b2540;
+  font-family: 'Manrope', sans-serif;
+}
+
+.tpl-care-clinic .tpl-nav {
+  background: rgba(244, 248, 253, 0.94);
+  border-bottom: 1px solid #d5e3f2;
+}
+
+.tpl-care-clinic .tpl-brand-name {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0b2540;
+}
+
+.tpl-care-clinic .tpl-brand-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.tpl-care-clinic .tpl-nav-links a {
+  color: #557089;
+}
+
+.tpl-care-clinic .tpl-nav-cta {
+  background: #0369a1;
+  color: #ffffff !important;
+  border-radius: 10px;
+  padding: 6px 18px;
+}
+
+.tpl-care-clinic .tpl-eyebrow-pill {
+  background: #e0f2fe;
+  border: 1px solid #d5e3f2;
+  color: #0369a1;
+}
+
+.tpl-care-clinic .tpl-hero-headline,
+.tpl-care-clinic .tpl-about-header h2,
+.tpl-care-clinic .tpl-section-header h2,
+.tpl-care-clinic .tpl-service-card h3,
+.tpl-care-clinic .tpl-cta-box h2 {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0b2540;
+}
+
+.tpl-care-clinic .tpl-hero-subtext,
+.tpl-care-clinic .tpl-footer {
+  color: #557089;
+}
+
+.tpl-care-clinic .tpl-btn-primary {
+  background: #0369a1;
+  color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 8px 25px rgba(3, 105, 161, 0.25);
+}
+
+.tpl-care-clinic .tpl-btn-secondary {
+  border: 1px solid #d5e3f2;
+  color: #0b2540;
+  border-radius: 10px;
+}
+
+.tpl-care-clinic .tpl-info-ribbon,
+.tpl-care-clinic .tpl-service-card,
+.tpl-care-clinic .tpl-feature-card,
+.tpl-care-clinic .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #d5e3f2;
+  border-radius: 16px;
+}
+
+.tpl-care-clinic .tpl-about-card,
+.tpl-care-clinic .tpl-cta-box {
+  background: #e4eefa;
+  border: 1px solid #d5e3f2;
+  border-radius: 16px;
+}
+
+.tpl-care-clinic .tpl-section-badge,
+.tpl-care-clinic .service-number {
+  color: #0369a1;
+}
+
+.tpl-care-clinic .feature-check-icon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.tpl-care-clinic .tpl-footer {
+  border-color: #d5e3f2;
+}
+
+/* 15. LEDGER & LAW (Law & Accounting) */
+.tpl-ledger-law {
+  --tpl-accent: #1e3a5f;
+  background: #f7f5ef;
+  color: #13233a;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-ledger-law .tpl-nav {
+  background: rgba(247, 245, 239, 0.94);
+  border-bottom: 1px solid #ddd6c4;
+}
+
+.tpl-ledger-law .tpl-brand-name {
+  font-family: 'Libre Baskerville', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #13233a;
+}
+
+.tpl-ledger-law .tpl-brand-badge {
+  background: #e3e9f2;
+  color: #1e3a5f;
+}
+
+.tpl-ledger-law .tpl-nav-links a {
+  color: #5d6676;
+}
+
+.tpl-ledger-law .tpl-nav-cta {
+  background: #1e3a5f;
+  color: #ffffff !important;
+  border-radius: 2px;
+  padding: 6px 18px;
+}
+
+.tpl-ledger-law .tpl-eyebrow-pill {
+  background: #e3e9f2;
+  border: 1px solid #ddd6c4;
+  color: #1e3a5f;
+}
+
+.tpl-ledger-law .tpl-hero-headline,
+.tpl-ledger-law .tpl-about-header h2,
+.tpl-ledger-law .tpl-section-header h2,
+.tpl-ledger-law .tpl-service-card h3,
+.tpl-ledger-law .tpl-cta-box h2 {
+  font-family: 'Libre Baskerville', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #13233a;
+}
+
+.tpl-ledger-law .tpl-hero-subtext,
+.tpl-ledger-law .tpl-footer {
+  color: #5d6676;
+}
+
+.tpl-ledger-law .tpl-btn-primary {
+  background: #1e3a5f;
+  color: #ffffff;
+  border-radius: 2px;
+  box-shadow: 0 8px 25px rgba(30, 58, 95, 0.25);
+}
+
+.tpl-ledger-law .tpl-btn-secondary {
+  border: 1px solid #ddd6c4;
+  color: #13233a;
+  border-radius: 2px;
+}
+
+.tpl-ledger-law .tpl-info-ribbon,
+.tpl-ledger-law .tpl-service-card,
+.tpl-ledger-law .tpl-feature-card,
+.tpl-ledger-law .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #ddd6c4;
+  border-radius: 4px;
+}
+
+.tpl-ledger-law .tpl-about-card,
+.tpl-ledger-law .tpl-cta-box {
+  background: #ece7da;
+  border: 1px solid #ddd6c4;
+  border-radius: 4px;
+}
+
+.tpl-ledger-law .tpl-section-badge,
+.tpl-ledger-law .service-number {
+  color: #1e3a5f;
+}
+
+.tpl-ledger-law .feature-check-icon {
+  background: #e3e9f2;
+  color: #1e3a5f;
+}
+
+.tpl-ledger-law .tpl-footer {
+  border-color: #ddd6c4;
+}
+
+/* 16. URBAN FIT (Gyms & Fitness) */
+.tpl-urban-fit {
+  --tpl-accent: #ef4444;
+  background: #0c0c0d;
+  color: #f4f4f5;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-urban-fit .tpl-nav {
+  background: rgba(12, 12, 13, 0.94);
+  border-bottom: 1px solid #27272a;
+}
+
+.tpl-urban-fit .tpl-brand-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #f4f4f5;
+}
+
+.tpl-urban-fit .tpl-brand-badge {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+
+.tpl-urban-fit .tpl-nav-links a {
+  color: #a1a1aa;
+}
+
+.tpl-urban-fit .tpl-nav-cta {
+  background: #ef4444;
+  color: #ffffff !important;
+  border-radius: 6px;
+  padding: 6px 18px;
+}
+
+.tpl-urban-fit .tpl-eyebrow-pill {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid #27272a;
+  color: #ef4444;
+}
+
+.tpl-urban-fit .tpl-hero-headline,
+.tpl-urban-fit .tpl-about-header h2,
+.tpl-urban-fit .tpl-section-header h2,
+.tpl-urban-fit .tpl-service-card h3,
+.tpl-urban-fit .tpl-cta-box h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: #f4f4f5;
+}
+
+.tpl-urban-fit .tpl-hero-subtext,
+.tpl-urban-fit .tpl-footer {
+  color: #a1a1aa;
+}
+
+.tpl-urban-fit .tpl-btn-primary {
+  background: #ef4444;
+  color: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 8px 25px rgba(239, 68, 68, 0.25);
+}
+
+.tpl-urban-fit .tpl-btn-secondary {
+  border: 1px solid #27272a;
+  color: #f4f4f5;
+  border-radius: 6px;
+}
+
+.tpl-urban-fit .tpl-info-ribbon,
+.tpl-urban-fit .tpl-service-card,
+.tpl-urban-fit .tpl-feature-card,
+.tpl-urban-fit .tpl-faq-card {
+  background: #161618;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+}
+
+.tpl-urban-fit .tpl-about-card,
+.tpl-urban-fit .tpl-cta-box {
+  background: #1d1d20;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+}
+
+.tpl-urban-fit .tpl-section-badge,
+.tpl-urban-fit .service-number {
+  color: #ef4444;
+}
+
+.tpl-urban-fit .feature-check-icon {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+}
+
+.tpl-urban-fit .tpl-footer {
+  border-color: #27272a;
+}
+
+/* 17. SUGAR & CRUMB (Bakery & Cakes) */
+.tpl-sugar-crumb {
+  --tpl-accent: #7c3f1d;
+  background: #fdf8f2;
+  color: #3b2418;
+  font-family: 'Quicksand', sans-serif;
+}
+
+.tpl-sugar-crumb .tpl-nav {
+  background: rgba(253, 248, 242, 0.94);
+  border-bottom: 1px solid #eedfce;
+}
+
+.tpl-sugar-crumb .tpl-brand-name {
+  font-family: 'Lora', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3b2418;
+}
+
+.tpl-sugar-crumb .tpl-brand-badge {
+  background: #f3e4d6;
+  color: #7c3f1d;
+}
+
+.tpl-sugar-crumb .tpl-nav-links a {
+  color: #866a5a;
+}
+
+.tpl-sugar-crumb .tpl-nav-cta {
+  background: #7c3f1d;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-sugar-crumb .tpl-eyebrow-pill {
+  background: #f3e4d6;
+  border: 1px solid #eedfce;
+  color: #7c3f1d;
+}
+
+.tpl-sugar-crumb .tpl-hero-headline,
+.tpl-sugar-crumb .tpl-about-header h2,
+.tpl-sugar-crumb .tpl-section-header h2,
+.tpl-sugar-crumb .tpl-service-card h3,
+.tpl-sugar-crumb .tpl-cta-box h2 {
+  font-family: 'Lora', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #3b2418;
+}
+
+.tpl-sugar-crumb .tpl-hero-subtext,
+.tpl-sugar-crumb .tpl-footer {
+  color: #866a5a;
+}
+
+.tpl-sugar-crumb .tpl-btn-primary {
+  background: #7c3f1d;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(124, 63, 29, 0.25);
+}
+
+.tpl-sugar-crumb .tpl-btn-secondary {
+  border: 1px solid #eedfce;
+  color: #3b2418;
+  border-radius: 999px;
+}
+
+.tpl-sugar-crumb .tpl-info-ribbon,
+.tpl-sugar-crumb .tpl-service-card,
+.tpl-sugar-crumb .tpl-feature-card,
+.tpl-sugar-crumb .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #eedfce;
+  border-radius: 26px;
+}
+
+.tpl-sugar-crumb .tpl-about-card,
+.tpl-sugar-crumb .tpl-cta-box {
+  background: #f5e9dc;
+  border: 1px solid #eedfce;
+  border-radius: 26px;
+}
+
+.tpl-sugar-crumb .tpl-section-badge,
+.tpl-sugar-crumb .service-number {
+  color: #7c3f1d;
+}
+
+.tpl-sugar-crumb .feature-check-icon {
+  background: #f3e4d6;
+  color: #7c3f1d;
+}
+
+.tpl-sugar-crumb .tpl-footer {
+  border-color: #eedfce;
+}
+
+/* 18. ESTATE PRIME (Real Estate) */
+.tpl-estate-prime {
+  --tpl-accent: #a47b1b;
+  background: #fafaf7;
+  color: #0f172a;
+  font-family: 'Manrope', sans-serif;
+}
+
+.tpl-estate-prime .tpl-nav {
+  background: rgba(250, 250, 247, 0.94);
+  border-bottom: 1px solid #e5e1d5;
+}
+
+.tpl-estate-prime .tpl-brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0f172a;
+}
+
+.tpl-estate-prime .tpl-brand-badge {
+  background: #f5ecd5;
+  color: #a47b1b;
+}
+
+.tpl-estate-prime .tpl-nav-links a {
+  color: #5b6474;
+}
+
+.tpl-estate-prime .tpl-nav-cta {
+  background: #a47b1b;
+  color: #ffffff !important;
+  border-radius: 4px;
+  padding: 6px 18px;
+}
+
+.tpl-estate-prime .tpl-eyebrow-pill {
+  background: #f5ecd5;
+  border: 1px solid #e5e1d5;
+  color: #a47b1b;
+}
+
+.tpl-estate-prime .tpl-hero-headline,
+.tpl-estate-prime .tpl-about-header h2,
+.tpl-estate-prime .tpl-section-header h2,
+.tpl-estate-prime .tpl-service-card h3,
+.tpl-estate-prime .tpl-cta-box h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0f172a;
+}
+
+.tpl-estate-prime .tpl-hero-subtext,
+.tpl-estate-prime .tpl-footer {
+  color: #5b6474;
+}
+
+.tpl-estate-prime .tpl-btn-primary {
+  background: #a47b1b;
+  color: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 8px 25px rgba(164, 123, 27, 0.25);
+}
+
+.tpl-estate-prime .tpl-btn-secondary {
+  border: 1px solid #e5e1d5;
+  color: #0f172a;
+  border-radius: 4px;
+}
+
+.tpl-estate-prime .tpl-info-ribbon,
+.tpl-estate-prime .tpl-service-card,
+.tpl-estate-prime .tpl-feature-card,
+.tpl-estate-prime .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #e5e1d5;
+  border-radius: 10px;
+}
+
+.tpl-estate-prime .tpl-about-card,
+.tpl-estate-prime .tpl-cta-box {
+  background: #f1efe7;
+  border: 1px solid #e5e1d5;
+  border-radius: 10px;
+}
+
+.tpl-estate-prime .tpl-section-badge,
+.tpl-estate-prime .service-number {
+  color: #a47b1b;
+}
+
+.tpl-estate-prime .feature-check-icon {
+  background: #f5ecd5;
+  color: #a47b1b;
+}
+
+.tpl-estate-prime .tpl-footer {
+  border-color: #e5e1d5;
+}
+
+/* 19. TORQUE GARAGE (Auto Service) */
+.tpl-torque-garage {
+  --tpl-accent: #f97316;
+  background: #101215;
+  color: #f1f5f9;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-torque-garage .tpl-nav {
+  background: rgba(16, 18, 21, 0.94);
+  border-bottom: 1px solid #2a2f37;
+}
+
+.tpl-torque-garage .tpl-brand-name {
+  font-family: 'Archivo', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #f1f5f9;
+}
+
+.tpl-torque-garage .tpl-brand-badge {
+  background: rgba(249, 115, 22, 0.14);
+  color: #f97316;
+}
+
+.tpl-torque-garage .tpl-nav-links a {
+  color: #9aa4b2;
+}
+
+.tpl-torque-garage .tpl-nav-cta {
+  background: #f97316;
+  color: #101215 !important;
+  border-radius: 4px;
+  padding: 6px 18px;
+}
+
+.tpl-torque-garage .tpl-eyebrow-pill {
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid #2a2f37;
+  color: #f97316;
+}
+
+.tpl-torque-garage .tpl-hero-headline,
+.tpl-torque-garage .tpl-about-header h2,
+.tpl-torque-garage .tpl-section-header h2,
+.tpl-torque-garage .tpl-service-card h3,
+.tpl-torque-garage .tpl-cta-box h2 {
+  font-family: 'Archivo', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #f1f5f9;
+}
+
+.tpl-torque-garage .tpl-hero-subtext,
+.tpl-torque-garage .tpl-footer {
+  color: #9aa4b2;
+}
+
+.tpl-torque-garage .tpl-btn-primary {
+  background: #f97316;
+  color: #101215;
+  border-radius: 4px;
+  box-shadow: 0 8px 25px rgba(249, 115, 22, 0.25);
+}
+
+.tpl-torque-garage .tpl-btn-secondary {
+  border: 1px solid #2a2f37;
+  color: #f1f5f9;
+  border-radius: 4px;
+}
+
+.tpl-torque-garage .tpl-info-ribbon,
+.tpl-torque-garage .tpl-service-card,
+.tpl-torque-garage .tpl-feature-card,
+.tpl-torque-garage .tpl-faq-card {
+  background: #181b20;
+  border: 1px solid #2a2f37;
+  border-radius: 6px;
+}
+
+.tpl-torque-garage .tpl-about-card,
+.tpl-torque-garage .tpl-cta-box {
+  background: #1f2329;
+  border: 1px solid #2a2f37;
+  border-radius: 6px;
+}
+
+.tpl-torque-garage .tpl-section-badge,
+.tpl-torque-garage .service-number {
+  color: #f97316;
+}
+
+.tpl-torque-garage .feature-check-icon {
+  background: rgba(249, 115, 22, 0.14);
+  color: #f97316;
+}
+
+.tpl-torque-garage .tpl-footer {
+  border-color: #2a2f37;
+}
+
+/* 20. PIXEL STUDIO (Photo & Creative) */
+.tpl-pixel-studio {
+  --tpl-accent: #e879f9;
+  background: #0a0a0b;
+  color: #fafafa;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-pixel-studio .tpl-nav {
+  background: rgba(10, 10, 11, 0.94);
+  border-bottom: 1px solid #26262b;
+}
+
+.tpl-pixel-studio .tpl-brand-name {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #fafafa;
+}
+
+.tpl-pixel-studio .tpl-brand-badge {
+  background: rgba(232, 121, 249, 0.14);
+  color: #e879f9;
+}
+
+.tpl-pixel-studio .tpl-nav-links a {
+  color: #a3a3ab;
+}
+
+.tpl-pixel-studio .tpl-nav-cta {
+  background: #e879f9;
+  color: #0a0a0b !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-pixel-studio .tpl-eyebrow-pill {
+  background: rgba(232, 121, 249, 0.14);
+  border: 1px solid #26262b;
+  color: #e879f9;
+}
+
+.tpl-pixel-studio .tpl-hero-headline,
+.tpl-pixel-studio .tpl-about-header h2,
+.tpl-pixel-studio .tpl-section-header h2,
+.tpl-pixel-studio .tpl-service-card h3,
+.tpl-pixel-studio .tpl-cta-box h2 {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #fafafa;
+}
+
+.tpl-pixel-studio .tpl-hero-subtext,
+.tpl-pixel-studio .tpl-footer {
+  color: #a3a3ab;
+}
+
+.tpl-pixel-studio .tpl-btn-primary {
+  background: #e879f9;
+  color: #0a0a0b;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(232, 121, 249, 0.25);
+}
+
+.tpl-pixel-studio .tpl-btn-secondary {
+  border: 1px solid #26262b;
+  color: #fafafa;
+  border-radius: 999px;
+}
+
+.tpl-pixel-studio .tpl-info-ribbon,
+.tpl-pixel-studio .tpl-service-card,
+.tpl-pixel-studio .tpl-feature-card,
+.tpl-pixel-studio .tpl-faq-card {
+  background: #141416;
+  border: 1px solid #26262b;
+  border-radius: 14px;
+}
+
+.tpl-pixel-studio .tpl-about-card,
+.tpl-pixel-studio .tpl-cta-box {
+  background: #1a1a1e;
+  border: 1px solid #26262b;
+  border-radius: 14px;
+}
+
+.tpl-pixel-studio .tpl-section-badge,
+.tpl-pixel-studio .service-number {
+  color: #e879f9;
+}
+
+.tpl-pixel-studio .feature-check-icon {
+  background: rgba(232, 121, 249, 0.14);
+  color: #e879f9;
+}
+
+.tpl-pixel-studio .tpl-footer {
+  border-color: #26262b;
+}
+
+/* 21. GREEN THUMB (Nursery & Garden) */
+.tpl-green-thumb {
+  --tpl-accent: #4d7c0f;
+  background: #f3f6ee;
+  color: #1f2d16;
+  font-family: 'Lora', serif;
+}
+
+.tpl-green-thumb .tpl-nav {
+  background: rgba(243, 246, 238, 0.94);
+  border-bottom: 1px solid #d9e2cc;
+}
+
+.tpl-green-thumb .tpl-brand-name {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #1f2d16;
+}
+
+.tpl-green-thumb .tpl-brand-badge {
+  background: #ecfccb;
+  color: #4d7c0f;
+}
+
+.tpl-green-thumb .tpl-nav-links a {
+  color: #5f6d55;
+}
+
+.tpl-green-thumb .tpl-nav-cta {
+  background: #4d7c0f;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-green-thumb .tpl-eyebrow-pill {
+  background: #ecfccb;
+  border: 1px solid #d9e2cc;
+  color: #4d7c0f;
+}
+
+.tpl-green-thumb .tpl-hero-headline,
+.tpl-green-thumb .tpl-about-header h2,
+.tpl-green-thumb .tpl-section-header h2,
+.tpl-green-thumb .tpl-service-card h3,
+.tpl-green-thumb .tpl-cta-box h2 {
+  font-family: 'Josefin Sans', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #1f2d16;
+}
+
+.tpl-green-thumb .tpl-hero-subtext,
+.tpl-green-thumb .tpl-footer {
+  color: #5f6d55;
+}
+
+.tpl-green-thumb .tpl-btn-primary {
+  background: #4d7c0f;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(77, 124, 15, 0.25);
+}
+
+.tpl-green-thumb .tpl-btn-secondary {
+  border: 1px solid #d9e2cc;
+  color: #1f2d16;
+  border-radius: 999px;
+}
+
+.tpl-green-thumb .tpl-info-ribbon,
+.tpl-green-thumb .tpl-service-card,
+.tpl-green-thumb .tpl-feature-card,
+.tpl-green-thumb .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #d9e2cc;
+  border-radius: 28px;
+}
+
+.tpl-green-thumb .tpl-about-card,
+.tpl-green-thumb .tpl-cta-box {
+  background: #e5ecda;
+  border: 1px solid #d9e2cc;
+  border-radius: 28px;
+}
+
+.tpl-green-thumb .tpl-section-badge,
+.tpl-green-thumb .service-number {
+  color: #4d7c0f;
+}
+
+.tpl-green-thumb .feature-check-icon {
+  background: #ecfccb;
+  color: #4d7c0f;
+}
+
+.tpl-green-thumb .tpl-footer {
+  border-color: #d9e2cc;
+}
+
+/* 22. PAWS & CARE (Pets & Vets) */
+.tpl-paws-care {
+  --tpl-accent: #6d28d9;
+  background: #fdfbff;
+  color: #24164a;
+  font-family: 'Nunito', sans-serif;
+}
+
+.tpl-paws-care .tpl-nav {
+  background: rgba(253, 251, 255, 0.94);
+  border-bottom: 1px solid #e6dcfb;
+}
+
+.tpl-paws-care .tpl-brand-name {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #24164a;
+}
+
+.tpl-paws-care .tpl-brand-badge {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.tpl-paws-care .tpl-nav-links a {
+  color: #6b5f8a;
+}
+
+.tpl-paws-care .tpl-nav-cta {
+  background: #6d28d9;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-paws-care .tpl-eyebrow-pill {
+  background: #ede9fe;
+  border: 1px solid #e6dcfb;
+  color: #6d28d9;
+}
+
+.tpl-paws-care .tpl-hero-headline,
+.tpl-paws-care .tpl-about-header h2,
+.tpl-paws-care .tpl-section-header h2,
+.tpl-paws-care .tpl-service-card h3,
+.tpl-paws-care .tpl-cta-box h2 {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  color: #24164a;
+}
+
+.tpl-paws-care .tpl-hero-subtext,
+.tpl-paws-care .tpl-footer {
+  color: #6b5f8a;
+}
+
+.tpl-paws-care .tpl-btn-primary {
+  background: #6d28d9;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(109, 40, 217, 0.25);
+}
+
+.tpl-paws-care .tpl-btn-secondary {
+  border: 1px solid #e6dcfb;
+  color: #24164a;
+  border-radius: 999px;
+}
+
+.tpl-paws-care .tpl-info-ribbon,
+.tpl-paws-care .tpl-service-card,
+.tpl-paws-care .tpl-feature-card,
+.tpl-paws-care .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #e6dcfb;
+  border-radius: 24px;
+}
+
+.tpl-paws-care .tpl-about-card,
+.tpl-paws-care .tpl-cta-box {
+  background: #f1ebfd;
+  border: 1px solid #e6dcfb;
+  border-radius: 24px;
+}
+
+.tpl-paws-care .tpl-section-badge,
+.tpl-paws-care .service-number {
+  color: #6d28d9;
+}
+
+.tpl-paws-care .feature-check-icon {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.tpl-paws-care .tpl-footer {
+  border-color: #e6dcfb;
+}
+
+/* 23. INDIGO LOOM (Handloom & Crafts) */
+.tpl-indigo-loom {
+  --tpl-accent: #3730a3;
+  background: #f8f4ec;
+  color: #1c1f3f;
+  font-family: 'Manrope', sans-serif;
+}
+
+.tpl-indigo-loom .tpl-nav {
+  background: rgba(248, 244, 236, 0.94);
+  border-bottom: 1px solid #e0d7c3;
+}
+
+.tpl-indigo-loom .tpl-brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #1c1f3f;
+}
+
+.tpl-indigo-loom .tpl-brand-badge {
+  background: #e5e4f7;
+  color: #3730a3;
+}
+
+.tpl-indigo-loom .tpl-nav-links a {
+  color: #5f6280;
+}
+
+.tpl-indigo-loom .tpl-nav-cta {
+  background: #3730a3;
+  color: #ffffff !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-indigo-loom .tpl-eyebrow-pill {
+  background: #e5e4f7;
+  border: 1px solid #e0d7c3;
+  color: #3730a3;
+}
+
+.tpl-indigo-loom .tpl-hero-headline,
+.tpl-indigo-loom .tpl-about-header h2,
+.tpl-indigo-loom .tpl-section-header h2,
+.tpl-indigo-loom .tpl-service-card h3,
+.tpl-indigo-loom .tpl-cta-box h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #1c1f3f;
+}
+
+.tpl-indigo-loom .tpl-hero-subtext,
+.tpl-indigo-loom .tpl-footer {
+  color: #5f6280;
+}
+
+.tpl-indigo-loom .tpl-btn-primary {
+  background: #3730a3;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(55, 48, 163, 0.25);
+}
+
+.tpl-indigo-loom .tpl-btn-secondary {
+  border: 1px solid #e0d7c3;
+  color: #1c1f3f;
+  border-radius: 999px;
+}
+
+.tpl-indigo-loom .tpl-info-ribbon,
+.tpl-indigo-loom .tpl-service-card,
+.tpl-indigo-loom .tpl-feature-card,
+.tpl-indigo-loom .tpl-faq-card {
+  background: #fffdf8;
+  border: 1px solid #e0d7c3;
+  border-radius: 12px;
+}
+
+.tpl-indigo-loom .tpl-about-card,
+.tpl-indigo-loom .tpl-cta-box {
+  background: #ede6d6;
+  border: 1px solid #e0d7c3;
+  border-radius: 12px;
+}
+
+.tpl-indigo-loom .tpl-section-badge,
+.tpl-indigo-loom .service-number {
+  color: #3730a3;
+}
+
+.tpl-indigo-loom .feature-check-icon {
+  background: #e5e4f7;
+  color: #3730a3;
+}
+
+.tpl-indigo-loom .tpl-footer {
+  border-color: #e0d7c3;
+}
+
+/* 24. GALA EVENTS (Weddings & Events) */
+.tpl-gala-events {
+  --tpl-accent: #d4af37;
+  background: #140f18;
+  color: #f7f1e8;
+  font-family: 'Inter', sans-serif;
+}
+
+.tpl-gala-events .tpl-nav {
+  background: rgba(20, 15, 24, 0.94);
+  border-bottom: 1px solid #33283b;
+}
+
+.tpl-gala-events .tpl-brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #f7f1e8;
+}
+
+.tpl-gala-events .tpl-brand-badge {
+  background: rgba(212, 175, 55, 0.14);
+  color: #d4af37;
+}
+
+.tpl-gala-events .tpl-nav-links a {
+  color: #b9aebf;
+}
+
+.tpl-gala-events .tpl-nav-cta {
+  background: #d4af37;
+  color: #140f18 !important;
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.tpl-gala-events .tpl-eyebrow-pill {
+  background: rgba(212, 175, 55, 0.14);
+  border: 1px solid #33283b;
+  color: #d4af37;
+}
+
+.tpl-gala-events .tpl-hero-headline,
+.tpl-gala-events .tpl-about-header h2,
+.tpl-gala-events .tpl-section-header h2,
+.tpl-gala-events .tpl-service-card h3,
+.tpl-gala-events .tpl-cta-box h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #f7f1e8;
+}
+
+.tpl-gala-events .tpl-hero-subtext,
+.tpl-gala-events .tpl-footer {
+  color: #b9aebf;
+}
+
+.tpl-gala-events .tpl-btn-primary {
+  background: #d4af37;
+  color: #140f18;
+  border-radius: 999px;
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.25);
+}
+
+.tpl-gala-events .tpl-btn-secondary {
+  border: 1px solid #33283b;
+  color: #f7f1e8;
+  border-radius: 999px;
+}
+
+.tpl-gala-events .tpl-info-ribbon,
+.tpl-gala-events .tpl-service-card,
+.tpl-gala-events .tpl-feature-card,
+.tpl-gala-events .tpl-faq-card {
+  background: #1d1622;
+  border: 1px solid #33283b;
+  border-radius: 16px;
+}
+
+.tpl-gala-events .tpl-about-card,
+.tpl-gala-events .tpl-cta-box {
+  background: #251c2c;
+  border: 1px solid #33283b;
+  border-radius: 16px;
+}
+
+.tpl-gala-events .tpl-section-badge,
+.tpl-gala-events .service-number {
+  color: #d4af37;
+}
+
+.tpl-gala-events .feature-check-icon {
+  background: rgba(212, 175, 55, 0.14);
+  color: #d4af37;
+}
+
+.tpl-gala-events .tpl-footer {
+  border-color: #33283b;
+}
+
+/* 25. FIX POINT (Phone & Electronics Repair) */
+.tpl-fix-point {
+  --tpl-accent: #2563eb;
+  background: #f5f7fb;
+  color: #0f1a33;
+  font-family: 'Rubik', sans-serif;
+}
+
+.tpl-fix-point .tpl-nav {
+  background: rgba(245, 247, 251, 0.94);
+  border-bottom: 1px solid #dbe2ef;
+}
+
+.tpl-fix-point .tpl-brand-name {
+  font-family: 'Rubik', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0f1a33;
+}
+
+.tpl-fix-point .tpl-brand-badge {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.tpl-fix-point .tpl-nav-links a {
+  color: #5a6784;
+}
+
+.tpl-fix-point .tpl-nav-cta {
+  background: #2563eb;
+  color: #ffffff !important;
+  border-radius: 10px;
+  padding: 6px 18px;
+}
+
+.tpl-fix-point .tpl-eyebrow-pill {
+  background: #dbeafe;
+  border: 1px solid #dbe2ef;
+  color: #2563eb;
+}
+
+.tpl-fix-point .tpl-hero-headline,
+.tpl-fix-point .tpl-about-header h2,
+.tpl-fix-point .tpl-section-header h2,
+.tpl-fix-point .tpl-service-card h3,
+.tpl-fix-point .tpl-cta-box h2 {
+  font-family: 'Rubik', sans-serif;
+  font-weight: 700;
+  text-transform: none;
+  color: #0f1a33;
+}
+
+.tpl-fix-point .tpl-hero-subtext,
+.tpl-fix-point .tpl-footer {
+  color: #5a6784;
+}
+
+.tpl-fix-point .tpl-btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 8px 25px rgba(37, 99, 235, 0.25);
+}
+
+.tpl-fix-point .tpl-btn-secondary {
+  border: 1px solid #dbe2ef;
+  color: #0f1a33;
+  border-radius: 10px;
+}
+
+.tpl-fix-point .tpl-info-ribbon,
+.tpl-fix-point .tpl-service-card,
+.tpl-fix-point .tpl-feature-card,
+.tpl-fix-point .tpl-faq-card {
+  background: #ffffff;
+  border: 1px solid #dbe2ef;
+  border-radius: 12px;
+}
+
+.tpl-fix-point .tpl-about-card,
+.tpl-fix-point .tpl-cta-box {
+  background: #e7ecf6;
+  border: 1px solid #dbe2ef;
+  border-radius: 12px;
+}
+
+.tpl-fix-point .tpl-section-badge,
+.tpl-fix-point .service-number {
+  color: #2563eb;
+}
+
+.tpl-fix-point .feature-check-icon {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.tpl-fix-point .tpl-footer {
+  border-color: #dbe2ef;
+}
