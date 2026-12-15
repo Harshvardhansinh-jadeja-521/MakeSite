@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import "./WebsitePreview.css";
 import JSZip from "jszip";
 import { rephraseSection, generateWebsiteHtml } from "../api";
+import ThemeToggle from "./ThemeToggle";
 import Icon from "./Icons";
 import "./EditorShell.css";
 
@@ -753,6 +754,7 @@ Built with MakeSite AI Engine.
         </div>
 
         <div className="tb-group tb-right">
+          <ThemeToggle />
           <button
             type="button"
             className={`btn btn-sm ${isEditing ? "btn-primary" : ""}`}

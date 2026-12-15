@@ -20,6 +20,7 @@
       try {
         var t = localStorage.getItem("makesite_theme");
         if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        if (location.pathname.indexOf("/admin521") === 0) t = "dark";
         document.documentElement.dataset.theme = t;
       } catch (e) {}
     </script>

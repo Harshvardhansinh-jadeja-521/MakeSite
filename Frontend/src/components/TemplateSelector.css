@@ -36,8 +36,8 @@
 }
 
 .design-card.is-selected {
-  border-color: #111111;
-  box-shadow: 0 0 0 1px #111111, 0 18px 50px -20px rgba(17, 17, 17, 0.12);
+  border-color: var(--fg);
+  box-shadow: 0 0 0 1px #111111, 0 18px 50px -20px color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
 /* Mini website sketch */
@@ -147,8 +147,8 @@
   height: 26px;
   border-radius: 50%;
   background: var(--primary);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.12);
+  color: var(--on-ink, #fff);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--fg) 12%, transparent);
   animation: pop-in 0.35s var(--ease-back);
 }
 
@@ -183,7 +183,7 @@
 }
 
 .design-cat {
-  color: #64748b;
+  color: var(--fg-3);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -218,7 +218,7 @@
   align-items: center;
   gap: 16px;
   padding: 10px 10px 10px 12px;
-  background: rgba(255, 255, 255, 0.88);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
   box-shadow: var(--shadow);
 }
 

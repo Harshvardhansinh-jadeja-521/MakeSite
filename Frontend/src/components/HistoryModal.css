@@ -56,7 +56,7 @@
 }
 
 .history-row:hover {
-  border-color: #111111;
+  border-color: var(--fg);
   background: var(--glass-hover);
 }
 
@@ -87,7 +87,7 @@
 }
 
 .history-date {
-  color: #64748b;
+  color: var(--fg-3);
   font-size: 12.5px;
 }
 

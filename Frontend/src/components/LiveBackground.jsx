@@ -28,6 +28,7 @@ export default function LiveBackground() {
         dot: css.getPropertyValue("--lb-dot").trim() || "rgba(10,10,10,0.35)",
         line: css.getPropertyValue("--lb-line").trim() || "10,10,10",
         hot: css.getPropertyValue("--lb-hot").trim() || "13,122,95",
+        rest: parseFloat(css.getPropertyValue("--lb-rest")) || 0.14,
       };
     };
     let colors = palette();
@@ -97,7 +98,7 @@ export default function LiveBackground() {
             const mx = (a.x + b.x) / 2 - mouse.x;
             const my = (a.y + b.y) / 2 - mouse.y;
             const near = mouse.active && mx * mx + my * my < 180 * 180;
-            const alpha = (1 - d / linkDist) * (near ? 0.8 : 0.3);
+            const alpha = (1 - d / linkDist) * (near ? 0.8 : colors.rest);
             ctx.strokeStyle = `rgba(${near ? colors.hot : colors.line},${alpha})`;
             ctx.lineWidth = near ? 1.2 : 0.8;
             ctx.beginPath();
