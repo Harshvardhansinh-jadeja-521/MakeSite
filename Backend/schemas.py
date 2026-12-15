@@ -52,6 +52,19 @@ class BusinessInfo(BaseModel):
     contact: Optional[str] = Field(None, description="Phone, email, or contact handle")
     products: List[str] = Field(default_factory=list, description="List of products or services offered")
     tagline: Optional[str] = Field(None, description="Catchy tagline or slogan")
+    highlights: List[str] = Field(default_factory=list, description="Other facts the owner stated (amenities, years, delivery...)")
+
+    @field_validator("highlights", mode="before")
+    @classmethod
+    def clean_highlights(cls, v):
+        if not isinstance(v, list):
+            return []
+        out = []
+        for item in v:
+            text = sanitize_text(str(item or "")) if item is not None else ""
+            if text and len(text) <= 140:
+                out.append(text)
+        return out[:12]
 
     @field_validator("business_name", "owner_name", "category", "location", "hours", "contact", "tagline", mode="before")
     @classmethod

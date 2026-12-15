@@ -19,6 +19,8 @@ api_key = os.getenv("GROQ_API_KEY")
 sync_client = Groq(api_key=api_key) if api_key else None
 async_client = AsyncGroq(api_key=api_key) if api_key else None
 
+from grounding import is_supported, unsupported_reason
+
 COPYWRITER_SYSTEM_PROMPT = """You are an award-winning brand copywriter and conversion-rate optimization expert for MakeSite.
 Your goal is to produce engaging, professional, modern website copy tailored specifically to the given business profile.
 
@@ -31,11 +33,17 @@ CRITICAL INSTRUCTIONS:
 {
   "hero_title": "Short, powerful, compelling headline (6-10 words)",
   "hero_description": "1-2 factual sentences: what the business is, what it offers (only listed items) and where.",
-  "about": "2-3 factual sentences restating the profile in natural prose. No opinions or claims.",
+  "about": "3-5 factual sentences in natural prose that cover EVERY fact in the profile: what and where the business is, who runs it (if owner_name is given), what it offers, its opening hours, its highlights and how to reach it. No opinions or claims beyond the profile.",
   "services": [
     {
       "name": "Service / Offering Name",
       "description": "1-2 engaging sentences detailing the customer benefit."
+    }
+  ],
+  "highlights": [
+    {
+      "title": "2-4 word label for one highlight",
+      "description": "One plain sentence restating only that highlight."
     }
   ],
   "cta": "Informational call-to-action button text (e.g. 'Get In Touch', 'Contact Us', 'Inquire Today', 'Connect With Us', 'Visit Our Office')",
@@ -48,7 +56,15 @@ FACTUAL ACCURACY RULES (most important):
   guarantees, delivery, parking, payment options, or opening hours.
 - "services": one entry per item in "products", using that item's name as given. If "products"
   is empty, return "services": [] (an empty list). Never add services the owner did not list.
-- Service descriptions: one short, plain sentence about that item. No added claims.
+- Service descriptions: one short, plain sentence about that item, using only words that describe
+  what the item is. Do not add qualities (fresh, organic, handmade, premium, best...) unless the
+  profile says them.
+- "highlights": one entry per item in the profile's "highlights" list, in the same order, restating
+  only that item. If the profile has no highlights, return "highlights": [].
+- Never mention numbers, years, prices or percentages that are not in the profile.
+- Never mention that information is missing (e.g. "no hours listed"); just leave it out.
+- "hero_title": built from the business's own details (name, category, place, what it offers).
+  No slogans like "one-stop", "destination", "personalized" or "your favourite".
 - Write in a neutral, factual tone. Do not describe customer opinions or feelings, staff skill
   or experience, or quality. Avoid words like: expert, skilled, experienced, professional,
   trusted, reliable, best, premium, quality, love, appreciate, favourite, renowned, leading.
@@ -111,18 +127,73 @@ def clean_json_response(raw_text: str) -> str:
             return cleaned
 
 
-def ground_content(data: Dict[str, Any], business_data: Dict[str, Any]) -> Dict[str, Any]:
-    """Enforce that services come only from the owner's listed products.
+_ODD_DASHES = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u00a0": " "})
 
-    The model is told not to invent offerings; this makes it a guarantee. Each listed
-    product becomes one service (keeping the model's description when the names match),
-    and anything the owner did not list is dropped.
-    """
+
+def _profile_facts(business_data: Dict[str, Any]) -> List[str]:
+    facts = [business_data.get(k) for k in ("business_name", "owner_name", "category", "location", "hours", "contact", "tagline")]
+    facts += [str(p) for p in (business_data.get("products") or [])]
+    facts += [str(h) for h in (business_data.get("highlights") or [])]
+    return [str(f) for f in facts if f]
+
+
+def _short_title(text: str) -> str:
+    words = text.split()
+    title = " ".join(words[:5]).rstrip(",.;:")
+    return title[:1].upper() + title[1:]
+
+
+def factual_about(business_data: Dict[str, Any]) -> str:
+    """Longer About text assembled only from the owner's details."""
+    name = business_data.get("business_name") or "We"
+    category = (business_data.get("category") or "").strip()
+    location = (business_data.get("location") or "").strip()
+    owner = (business_data.get("owner_name") or "").strip()
+    hours = (business_data.get("hours") or "").strip()
+    contact = (business_data.get("contact") or "").strip()
     products = [str(p).strip() for p in (business_data.get("products") or []) if str(p).strip()]
+    highlights = [str(h).strip().rstrip(".") for h in (business_data.get("highlights") or []) if str(h).strip()]
+
+    parts = []
+    article = "an" if category[:1].lower() in "aeiou" else "a"
+    first = f"{name} is {article} {category.lower()}" if category else f"{name}"
+    parts.append(first + (f" in {location}." if location else "."))
+    if owner:
+        parts.append(f"It is run by {owner}.")
+    if products:
+        parts.append(f"On offer: {', '.join(products)}.")
+    if highlights:
+        parts.append(f"Good to know: {'; '.join(h[:1].lower() + h[1:] for h in highlights)}.")
+    if hours:
+        parts.append(f"Opening hours: {hours}.")
+    if contact:
+        parts.append(f"Reach us at {contact}.")
+    return " ".join(parts)
+
+
+def ground_content(data: Dict[str, Any], business_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Make sure every sentence on the site comes from the owner's own details.
+
+    - Services: exactly the listed products, never more.
+    - Highlights ("Why choose us"): exactly the highlights the owner stated.
+    - Any AI sentence that adds numbers or claims not in the profile is replaced with
+      plain text built from the profile.
+    """
+    facts = _profile_facts(business_data)
+    products = [str(p).strip() for p in (business_data.get("products") or []) if str(p).strip()]
+    highlights = [str(h).strip() for h in (business_data.get("highlights") or []) if str(h).strip()]
     generated = [s for s in (data.get("services") or []) if isinstance(s, dict)]
 
     def norm(text: Any) -> str:
         return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+    def safe(text: Any, fallback: str = "", extra_facts=()) -> str:
+        text = str(text or "").strip().translate(_ODD_DASHES)
+        reason = unsupported_reason(text, [*facts, *extra_facts])
+        if reason:
+            logger.info(f"Dropped generated text ({reason}): {text[:80]}")
+            return fallback
+        return text
 
     services = []
     for product in products:
@@ -134,12 +205,38 @@ def ground_content(data: Dict[str, Any], business_data: Dict[str, Any]) -> Dict[
         )
         services.append({
             "name": product[:1].upper() + product[1:],
-            "description": str(match.get("description") or "").strip() if match else "",
+            "description": safe(match.get("description")) if match else "",
         })
-
     data["services"] = services
-    # Highlights are claims by nature, so we don't generate them; owners can add their own.
-    data["features"] = []
+
+    ai_highlights = [h for h in (data.get("highlights") or []) if isinstance(h, dict)]
+    features = []
+    for i, fact in enumerate(highlights):
+        ai = ai_highlights[i] if i < len(ai_highlights) else {}
+        title = str(ai.get("title") or "").strip()
+        desc = str(ai.get("description") or "").strip()
+        # Titles and sentences must be built from this highlight's own words
+        if not (title and is_supported(title, fact + " " + " ".join(facts), 0.6) and not unsupported_reason(title, [fact, *facts])):
+            title = _short_title(fact)
+        if not (desc and is_supported(desc, fact + " " + " ".join(facts), 0.6) and not unsupported_reason(desc, [fact, *facts])):
+            desc = fact.rstrip(".") + "."
+        features.append({"title": title.translate(_ODD_DASHES), "description": desc.translate(_ODD_DASHES)})
+    data["features"] = features
+    data.pop("highlights", None)
+
+    hero_fallback = create_fallback_content(business_data)["hero_description"]
+    category = (business_data.get("category") or "").strip()
+    location = (business_data.get("location") or "").strip()
+    title_fallback = (
+        f"{category} in {location}" if category and location else (business_data.get("business_name") or category or "")
+    )
+    title = safe(data.get("hero_title"))
+    data["hero_title"] = title if title and is_supported(title, " ".join(facts), 0.6) else title_fallback
+    data["hero_description"] = safe(data.get("hero_description"), hero_fallback)
+    about = safe(data.get("about"))
+    if re.search(r"\b(no|not)\b[^.]*\b(listed|provided|specified|mentioned|available)\b", about, re.I):
+        about = ""
+    data["about"] = about if len(about) >= 120 else factual_about(business_data)
     data["faqs"] = factual_faqs(business_data)
     return data
 
@@ -178,10 +275,13 @@ def create_fallback_content(business_data: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "hero_title": f"{b_name}",
         "hero_description": f"{category}{where}.{offers}",
-        "about": f"{b_name} is a {category.lower()}{where}.{offers}",
+        "about": factual_about(business_data),
         "services": [{"name": p[:1].upper() + p[1:], "description": ""} for p in products],
         "cta": "Get In Touch",
-        "features": [],
+        "features": [
+            {"title": _short_title(str(h)), "description": str(h).rstrip(".") + "."}
+            for h in (business_data.get("highlights") or []) if str(h).strip()
+        ],
         "faqs": factual_faqs(business_data),
     }
 

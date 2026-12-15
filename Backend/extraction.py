@@ -30,6 +30,8 @@ from validation import (
     validate_owner_name,
 )
 
+from grounding import clean_highlights
+
 EXTRACTION_SYSTEM_PROMPT = """You are a precision AI information extraction and business validation engine for MakeSite.
 Your task is to analyze user-provided text descriptions (which may be in English, Hindi, Hinglish, or any regional language) and determine if it represents a genuine business, shop, freelancer, agency, or commercial service, and extract structured entity information into pure JSON.
 
@@ -63,7 +65,8 @@ Output Schema:
   "hours": string or null,
   "contact": string or null,
   "products": [string, ...],
-  "tagline": string or null
+  "tagline": string or null,
+  "highlights": [string, ...]
 }
 
 Field Rules:
@@ -75,6 +78,12 @@ Field Rules:
 - contact: Phone number, email, or contact handle. If omitted, use null.
 - products: Array of specific products/services offered. Return [] if none listed.
 - tagline: Any slogan or concise motto mentioned. If omitted, use null.
+- highlights: Other concrete facts the owner STATED that customers would want to know and that are
+  not already covered above - e.g. amenities (free Wi-Fi, parking, seating), services like home
+  delivery or appointments, years in business or founding year, specialities, payment methods,
+  languages spoken, service area, awards or certifications they mention, prices they mention.
+  Short phrases in the owner's own words (translate to English if needed). Only include what is
+  explicitly said; never infer or embellish. Return [] if there are none.
 """
 
 
@@ -163,7 +172,7 @@ def fallback_extracted_data(description: str) -> Dict[str, Any]:
     }
 
 
-def post_process_extracted_data(parsed: Dict[str, Any]) -> Dict[str, Any]:
+def post_process_extracted_data(parsed: Dict[str, Any], description: str = "") -> Dict[str, Any]:
     """
     Validates and cleans all fields extracted by AI using strict Python rules.
     Guarantees no gibberish or hallucinated values sneak through.
@@ -244,6 +253,14 @@ def post_process_extracted_data(parsed: Dict[str, Any]) -> Dict[str, Any]:
     else:
         parsed["products"] = []
 
+    # highlights: keep only facts actually present in the owner's description
+    known = [parsed.get(k) for k in ("business_name", "category", "location", "hours", "contact", "owner_name", "tagline")]
+    parsed["highlights"] = clean_highlights(
+        parsed.get("highlights") if isinstance(parsed.get("highlights"), list) else [],
+        description,
+        known + parsed["products"],
+    )
+
     # 3. Completeness sanity check: if literally every field is None or empty, reject as non-business
     has_any_info = any([
         parsed["business_name"],
@@ -316,7 +333,7 @@ async def async_extract_business_info(description: str, max_retries: int = 3) ->
 
             parsed = json.loads(cleaned_json)
             # Post-process and sanitize with Python validation rules
-            processed = post_process_extracted_data(parsed)
+            processed = post_process_extracted_data(parsed, description)
 
             logger.info("Successfully extracted and validated business info")
             return json.dumps(processed)
@@ -382,7 +399,7 @@ def extract_business_info(description: str, max_retries: int = 3) -> str:
             cleaned_json = clean_json_response(raw_content)
 
             parsed = json.loads(cleaned_json)
-            processed = post_process_extracted_data(parsed)
+            processed = post_process_extracted_data(parsed, description)
             return json.dumps(processed)
 
         except Exception as e:

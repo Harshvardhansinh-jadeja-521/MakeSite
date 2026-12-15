@@ -353,7 +353,7 @@ function App() {
         cta: "Get in touch",
         about: `${d.business_name || "We"} ${d.business_name ? "is" : "are"} a ${String(d.category || "local business").toLowerCase()}${where}.${offers}`,
         services: products.map((p) => ({ name: p, description: "" })),
-        features: [],
+        features: (d.highlights || []).filter(Boolean).map((h) => ({ title: String(h), description: `${String(h).replace(/\.$/, "")}.` })),
         faqs: [
           d.location && {
             question: "Where are you located?",
@@ -377,6 +377,19 @@ function App() {
       return { ...prev, data, missing_fields: missing, is_complete: missing.length === 0 };
     });
   };
+
+  const [newHighlight, setNewHighlight] = useState("");
+  const addHighlight = () => {
+    const text = newHighlight.trim().replace(/\s+/g, " ");
+    if (!text) return;
+    const list = result?.data?.highlights || [];
+    if (!list.some((h) => h.toLowerCase() === text.toLowerCase())) {
+      handleFieldChange("highlights", [...list, text[0].toUpperCase() + text.slice(1)].slice(0, 12));
+    }
+    setNewHighlight("");
+  };
+  const removeHighlight = (index) =>
+    handleFieldChange("highlights", (result?.data?.highlights || []).filter((_, i) => i !== index));
 
   const handleStartAgain = () => {
     setResult(null);
@@ -744,6 +757,51 @@ function App() {
                   ) : (
                     <p className="muted">None listed, so your site won’t show a services section. Add them under Edit text in the editor if you want one.</p>
                   )}
+                </div>
+
+                <div className="offerings highlights-edit">
+                  <h3>Good to know</h3>
+                  <p className="muted highlights-hint">
+                    Only facts you give us go on your site. Add anything customers should know, like free Wi-Fi, home delivery or
+                    how long you’ve been open.
+                  </p>
+                  {result.data.highlights?.length > 0 && (
+                    <ul className="chips chips-removable">
+                      {result.data.highlights.map((item, i) => (
+                        <li key={item} className="pop" style={{ "--i": i }}>
+                          <span>{item}</span>
+                          <button type="button" onClick={() => removeHighlight(i)} aria-label={`Remove ${item}`}>
+                            <Icon name="x" size={12} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <form
+                    className="highlight-add"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addHighlight();
+                    }}
+                  >
+                    <label htmlFor="highlight-input" className="sr-only">
+                      Add a fact customers should know
+                    </label>
+                    <input
+                      id="highlight-input"
+                      name="highlight"
+                      type="text"
+                      className="input"
+                      autoComplete="off"
+                      maxLength={120}
+                      placeholder="e.g. Free parking for customers…"
+                      value={newHighlight}
+                      onChange={(e) => setNewHighlight(e.target.value)}
+                    />
+                    <button type="submit" className="btn" disabled={!newHighlight.trim()}>
+                      <Icon name="plus" /> Add
+                    </button>
+                  </form>
                 </div>
 
                 {currentField && (

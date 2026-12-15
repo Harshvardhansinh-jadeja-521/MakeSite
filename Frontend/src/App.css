@@ -516,6 +516,47 @@
   font-size: 13px;
 }
 
+.highlights-hint {
+  margin: -4px 0 12px;
+  font-size: 13px;
+}
+
+.chips-removable li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.chips-removable button {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.chips-removable button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  opacity: 1;
+}
+
+.highlight-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.highlight-add .input {
+  flex: 1;
+  min-width: 0;
+}
+
 .ask {
   display: grid;
   gap: 10px;
