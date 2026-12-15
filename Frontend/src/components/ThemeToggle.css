@@ -1,0 +1,87 @@
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tt-track {
+  position: relative;
+  width: 52px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #bfe3ff, #fdf1d6);
+  overflow: hidden;
+  transition: background 0.5s var(--ease);
+}
+
+.tt-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  color: #f59e0b;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.4s, color 0.4s;
+}
+
+.tt-thumb svg {
+  position: absolute;
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+}
+
+.tt-moon { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+
+.tt-stars {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 10px 8px, #fff, transparent),
+    radial-gradient(1px 1px at 18px 18px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 26px 7px, #fff, transparent);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.4s, transform 0.5s var(--ease);
+}
+
+.theme-toggle.is-dark .tt-track {
+  background: linear-gradient(180deg, #0b1026, #27265a);
+}
+
+.theme-toggle.is-dark .tt-thumb {
+  transform: translateX(24px);
+  background: #e8ecff;
+  color: #3b3f8f;
+}
+
+.theme-toggle.is-dark .tt-sun { opacity: 0; transform: rotate(90deg) scale(0.4); }
+.theme-toggle.is-dark .tt-moon { opacity: 1; transform: none; }
+.theme-toggle.is-dark .tt-stars { opacity: 1; transform: none; }
+
+.theme-toggle:hover .tt-thumb { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
+.theme-toggle:active .tt-thumb { width: 26px; }
+
+/* The circular reveal: let the new snapshot sit above the old one, no fade */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-thumb,
+  .tt-thumb svg,
+  .tt-stars { transition: none; }
+}

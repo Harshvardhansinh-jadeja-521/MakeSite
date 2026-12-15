@@ -1,0 +1,810 @@
+/* ==========================================================================
+   Studio theme, following the taste-skill rules: one calm system, flat
+   grounds, one button style, one card style, one accent (never violet),
+   a single hero entrance on load and quiet hover micro-interactions.
+   Loaded after every other stylesheet; selectors are prefixed with `html`
+   so they win over component styles.
+   ========================================================================== */
+
+:root {
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ink: #0a0a0a;
+  --brand: #0d7a5f;          /* deep green: trust, growth, local business */
+  --brand-hover: #0a6650;
+  --brand-tint: #e8f4ef;
+
+  --bg: #ffffff;
+  --bg-2: #f6f6f4;
+  --card: #ffffff;
+  --card-solid: #ffffff;
+  --muted: #f1f1ee;
+  --glass: #f6f6f4;
+  --glass-hover: #eeeeea;
+  --border: #e7e7e3;
+  --border-strong: #d6d6d0;
+
+  --fg: #0a0a0a;
+  --fg-2: #3f3f3c;
+  --fg-3: #6e6e69;
+
+  --primary: #0a0a0a;
+  --primary-hover: #262626;
+  --primary-soft: rgba(13, 122, 95, 0.12);
+  --violet: #0d7a5f;
+  --accent: #0a0a0a;
+  --accent-hover: #262626;
+  --on-accent: #ffffff;
+  --on-ink: #ffffff;
+  --lb-dot: rgba(10, 10, 10, 0.28);
+  --lb-line: 10, 10, 10;
+  --lb-hot: 13, 122, 95;
+  --lb-glow: rgba(13, 122, 95, 0.12);
+  --success: #0d7a5f;
+  --danger: #c0362c;
+  --danger-soft: #fdf0ef;
+  --warn: #a15c07;
+  --warn-soft: #fdf5e7;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --blur: none;
+  --shadow: 0 1px 2px rgba(10, 10, 10, 0.04), 0 4px 16px -8px rgba(10, 10, 10, 0.08);
+  --shadow-hover: 0 2px 4px rgba(10, 10, 10, 0.04), 0 14px 32px -14px rgba(10, 10, 10, 0.18);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}
+
+html body {
+  background: var(--bg);
+  color: var(--fg);
+  font-feature-settings: "cv11", "ss01";
+}
+
+html ::selection {
+  background: var(--brand-tint);
+  color: var(--ink);
+}
+
+/* ---------- Flat ground: no glow, grid or blobs ---------- */
+html .aurora,
+html .studio::before,
+html .studio::after {
+  display: none;
+}
+
+/* ---------- Header ---------- */
+html .studio-header {
+  background: rgba(255, 255, 255, 0.86);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+}
+
+html .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--ink);
+}
+
+html .wordmark::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--bg), var(--bg)) 5px 5px / 10px 3px no-repeat,
+    var(--ink);
+  transition: background-color 0.3s var(--ease);
+}
+
+html .brand-btn:hover .wordmark::before {
+  background-color: var(--brand);
+}
+
+html .brand-btn:hover {
+  transform: none;
+}
+
+html .brand-logo.wordmark,
+html .tb-logo.wordmark {
+  height: auto;
+}
+
+html .tb-logo.wordmark {
+  font-size: 15px;
+}
+
+/* ---------- Type ---------- */
+html .hero-title,
+html .page-title {
+  font-weight: 650;
+  letter-spacing: -0.042em;
+  line-height: 1.02;
+  color: var(--ink);
+}
+
+html .section-head h2,
+html .panel-head h2,
+html .panel-head h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+html .gradient-text,
+html .hero-title .gradient-text {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--fg-3);
+}
+
+html .lede {
+  color: var(--fg-2);
+}
+
+html .eyebrow {
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+html .eyebrow svg {
+  color: var(--brand);
+}
+
+/* ---------- Hero entrance: once, on load ---------- */
+html .describe-main > * {
+  animation: st-enter 0.7s var(--ease) both;
+}
+
+html .describe-main > *:nth-child(2) { animation-delay: 0.06s; }
+html .describe-main > *:nth-child(3) { animation-delay: 0.12s; }
+html .describe-main > *:nth-child(4) { animation-delay: 0.18s; }
+html .describe-main > *:nth-child(5) { animation-delay: 0.24s; }
+html .describe-main > *:nth-child(n + 6) { animation-delay: 0.3s; }
+
+html .features {
+  animation: st-enter 0.8s 0.3s var(--ease) both;
+}
+
+@keyframes st-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- One button system: step on hover, press on click ---------- */
+html .btn {
+  border-radius: 999px;
+  font-weight: 550;
+  transition:
+    transform 0.2s var(--ease),
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+html .btn-primary,
+html .btn-accent {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: none;
+}
+
+html .btn-primary:hover:not(:disabled),
+html .btn-accent:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  box-shadow: 0 6px 18px -8px rgba(10, 10, 10, 0.45);
+  transform: translateY(-1px);
+}
+
+html .btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+html .btn-primary:disabled,
+html .btn-accent:disabled {
+  border-color: var(--muted);
+  background: var(--muted);
+  color: #a3a39d;
+}
+
+html .btn-secondary {
+  border-color: var(--border-strong);
+  background: var(--card);
+  color: var(--ink);
+}
+
+html .btn-secondary:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--card);
+  transform: translateY(-1px);
+}
+
+html .btn-ghost:hover:not(:disabled) {
+  background: var(--glass-hover);
+  color: var(--ink);
+}
+
+html .btn:focus-visible,
+html button:focus-visible,
+html a:focus-visible,
+html input:focus-visible,
+html textarea:focus-visible,
+html select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ---------- Steps ---------- */
+html .steps-bar {
+  height: 2px;
+  background: var(--ink);
+}
+
+html .step-num {
+  border-color: var(--border-strong);
+}
+
+html .step.is-current .step-num {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: none;
+}
+
+html .step.is-done .step-num {
+  border-color: transparent;
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+html .avatar {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* ---------- One card style ---------- */
+html .glass,
+html .panel {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html .composer {
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+html .composer:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px rgba(10, 10, 10, 0.06), var(--shadow-hover);
+}
+
+html .composer-bar {
+  border-top: 1px solid var(--border);
+  background: var(--bg-2);
+}
+
+html .composer-input {
+  color: var(--ink);
+}
+
+html .composer-input::placeholder {
+  color: #9a9a94;
+}
+
+html .chip {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg-2);
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+html .chip:hover {
+  border-color: var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+html .feature {
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  box-shadow: none;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+
+html .feature:hover {
+  background: var(--card);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+html .feature-icon {
+  border: 0;
+  background: var(--brand-tint);
+  color: var(--brand);
+  box-shadow: none;
+}
+
+html .feature p {
+  color: var(--fg-3);
+}
+
+/* ---------- Review step ---------- */
+html .chips li {
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--fg-2);
+}
+
+html .ring {
+  background:
+    radial-gradient(closest-side, var(--card) 78%, transparent 80% 100%),
+    conic-gradient(var(--brand) calc(var(--pct) * 1%), var(--muted) 0);
+}
+
+html .checklist-mark {
+  color: var(--brand);
+}
+
+html .input,
+html input,
+html textarea,
+html select {
+  color: var(--ink);
+}
+
+html .input {
+  border-color: var(--border-strong);
+  background: var(--card);
+}
+
+html .input:focus {
+  border-color: var(--ink);
+}
+
+/* ---------- Design picker ---------- */
+html .design-card {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+html .design-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+html .design-card.is-selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink), var(--shadow-hover);
+}
+
+html .mock-check {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: none;
+}
+
+/* ---------- Modals ---------- */
+html .modal-backdrop {
+  background: rgba(10, 10, 10, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ---------- Reduced motion: everything rests, nothing stays hidden ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html .describe-main > *,
+  html .features {
+    animation: none;
+  }
+
+  html .btn,
+  html .chip,
+  html .feature,
+  html .design-card {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Modern layer: live demo column, soft hero light, animated focus ring,
+   button arrow nudge, shimmering progress.
+   ========================================================================== */
+
+/* Soft light behind the hero (one, still) */
+html .describe {
+  position: relative;
+  isolation: isolate;
+}
+
+html .describe::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: -8%;
+  width: min(720px, 70vw);
+  height: 560px;
+  background:
+    radial-gradient(closest-side, rgba(13, 122, 95, 0.13), transparent),
+    radial-gradient(closest-side at 70% 60%, rgba(36, 87, 230, 0.08), transparent);
+  filter: blur(10px);
+  pointer-events: none;
+  animation: st-breathe 10s ease-in-out infinite alternate;
+}
+
+@keyframes st-breathe {
+  to { transform: translate3d(-30px, 20px, 0) scale(1.08); opacity: 0.8; }
+}
+
+/* Dotted ground fading out under the hero */
+html .describe::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: -80px -40px -40px;
+  background-image: radial-gradient(rgba(10, 10, 10, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 70% 30%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 70% at 70% 30%, #000 10%, transparent 75%);
+  pointer-events: none;
+}
+
+html .describe-main,
+html .hero-side {
+  position: relative;
+}
+
+/* Right column: demo above a compact feature row */
+html .hero-side {
+  display: grid;
+  gap: 18px;
+  animation: st-enter 0.9s 0.2s var(--ease) both;
+}
+
+html .hero-side .features {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  animation: none;
+}
+
+html .hero-side .feature {
+  padding: 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+}
+
+html .hero-side .feature-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+
+html .hero-side .feature strong {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+html .hero-side .feature p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Animated gradient ring while typing */
+@property --st-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html .composer {
+  position: relative;
+}
+
+html .composer::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  z-index: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--st-angle), #0d7a5f, #2457e6, #e85d2a, #0d7a5f);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+  animation: st-spin 4s linear infinite;
+  pointer-events: none;
+}
+
+html .composer:focus-within {
+  border-color: transparent;
+}
+
+html .composer:focus-within::before {
+  opacity: 1;
+}
+
+@keyframes st-spin {
+  to { --st-angle: 360deg; }
+}
+
+/* Button icons nudge on hover */
+html .btn svg {
+  transition: transform 0.25s var(--ease);
+}
+
+html .btn-primary:hover:not(:disabled) svg:last-child {
+  transform: translateX(3px);
+}
+
+/* Progress bar shimmer */
+html .steps-bar {
+  background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, #0d7a5f 50%, var(--ink) 60%, var(--ink) 100%);
+  background-size: 300% 100%;
+  animation: st-bar 3.5s linear infinite;
+}
+
+@keyframes st-bar {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+
+/* Example chips: pop in with a short stagger after the hero */
+html .examples .chip {
+  animation: st-enter 0.6s var(--ease) both;
+}
+
+html .examples .chip:nth-of-type(1) { animation-delay: 0.35s; }
+html .examples .chip:nth-of-type(2) { animation-delay: 0.41s; }
+html .examples .chip:nth-of-type(3) { animation-delay: 0.47s; }
+html .examples .chip:nth-of-type(4) { animation-delay: 0.53s; }
+
+@media (max-width: 1100px) {
+  html .hero-side .features {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  html .hero-side .features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  html .hero-side .features {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .describe::before,
+  html .composer::before,
+  html .steps-bar,
+  html .hero-side,
+  html .examples .chip {
+    animation: none;
+  }
+}
+
+@media (min-width: 901px) {
+  html .describe {
+    grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  }
+}
+
+/* Content sits above the live background */
+html .studio-header,
+html .studio-main,
+html .studio-footer {
+  position: relative;
+  z-index: 1;
+}
+
+html .studio-header {
+  position: sticky;
+  z-index: 30;
+}
+
+html .account {
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   Dark mode
+   ========================================================================== */
+html[data-theme="dark"] {
+  --ink: #f5f5f3;
+  --on-ink: #0a0b0d;
+  --brand: #3ee0a8;
+  --brand-hover: #6be9bd;
+  --brand-tint: rgba(62, 224, 168, 0.12);
+
+  --bg: #07080b;
+  --bg-2: #0f1115;
+  --card: #111318;
+  --card-solid: #111318;
+  --muted: #1b1e25;
+  --glass: #13161c;
+  --glass-hover: #1b1e25;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --fg: #f5f5f3;
+  --fg-2: #c9cbd1;
+  --fg-3: #8a8f99;
+
+  --primary: #f5f5f3;
+  --primary-hover: #ffffff;
+  --primary-soft: rgba(62, 224, 168, 0.14);
+  --accent: #f5f5f3;
+  --accent-hover: #ffffff;
+  --on-accent: #0a0b0d;
+  --success: #3ee0a8;
+  --danger: #ff6b5e;
+  --danger-soft: rgba(255, 107, 94, 0.12);
+  --warn: #f5b54a;
+  --warn-soft: rgba(245, 181, 74, 0.12);
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  --shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 50px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(62, 224, 168, 0.18);
+
+  --lb-dot: rgba(160, 255, 220, 0.55);
+  --lb-line: 140, 160, 200;
+  --lb-hot: 62, 224, 168;
+  --lb-glow: rgba(62, 224, 168, 0.16);
+
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+  background: var(--bg);
+}
+
+html[data-theme="dark"] .studio-header {
+  background: rgba(7, 8, 11, 0.72);
+}
+
+html[data-theme="dark"] .hero-title .gradient-text,
+html[data-theme="dark"] .gradient-text {
+  background: linear-gradient(100deg, #3ee0a8, #5b8cff 45%, #ff7a59 80%, #3ee0a8);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: st-flow 6s linear infinite;
+}
+
+@keyframes st-flow {
+  to { background-position: -200% 0; }
+}
+
+html[data-theme="dark"] .describe::before {
+  background:
+    radial-gradient(closest-side, rgba(62, 224, 168, 0.22), transparent),
+    radial-gradient(closest-side at 70% 60%, rgba(91, 140, 255, 0.2), transparent),
+    radial-gradient(closest-side at 30% 80%, rgba(255, 122, 89, 0.12), transparent);
+}
+
+html[data-theme="dark"] .describe::after {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
+
+html[data-theme="dark"] .btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .btn-accent:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px rgba(62, 224, 168, 0.5), 0 10px 30px -8px rgba(62, 224, 168, 0.45);
+}
+
+html[data-theme="dark"] .composer {
+  background: rgba(17, 19, 24, 0.85);
+}
+
+html[data-theme="dark"] .composer-input::placeholder {
+  color: #6b707a;
+}
+
+html[data-theme="dark"] .btn-primary:disabled,
+html[data-theme="dark"] .btn-accent:disabled {
+  color: #5d626c;
+}
+
+html[data-theme="dark"] .feature:hover,
+html[data-theme="dark"] .design-card:hover {
+  border-color: rgba(62, 224, 168, 0.35);
+}
+
+html[data-theme="dark"] .design-card.is-selected {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand), 0 0 40px -10px rgba(62, 224, 168, 0.5);
+}
+
+html[data-theme="dark"] .hd-window,
+html[data-theme="dark"] .hd-prompt {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02), 0 30px 80px -30px rgba(62, 224, 168, 0.35);
+}
+
+html[data-theme="dark"] .hd-links i,
+html[data-theme="dark"] .hd-p {
+  background: #2a2e37;
+}
+
+html[data-theme="dark"] .hd-chrome > i {
+  background: #2a2e37;
+}
+
+/* Editor and design picker keep readable surfaces in dark mode */
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .tpl-toolbar,
+html[data-theme="dark"] .editor-panel {
+  background: var(--card);
+  color: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] .gradient-text {
+    animation: none;
+  }
+}
+
+html[data-theme="dark"] .hd-page {
+  background: color-mix(in srgb, var(--hd-accent) 9%, var(--card));
+}
+
+html[data-theme="dark"] .hd-card {
+  border-color: var(--border);
+  background:
+    linear-gradient(var(--hd-accent), var(--hd-accent)) 10px 10px / 14px 14px no-repeat,
+    linear-gradient(#2a2e37, #2a2e37) 10px 32px / 60% 6px no-repeat,
+    var(--bg-2);
+}
+
+/* Flowing gradient headline in light mode too (deeper hues for contrast) */
+html:not([data-theme="dark"]) .hero-title .gradient-text {
+  background: linear-gradient(100deg, #0d7a5f, #2457e6 45%, #d9480f 80%, #0d7a5f);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: st-flow 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .hero-title .gradient-text { animation: none; }
+}
+
+html .segmented button.active {
+  background: var(--ink);
+  color: var(--on-ink);
+}

@@ -36,7 +36,7 @@
 .voice-btn.is-listening {
   border-color: rgba(239, 68, 68, 0.55);
   background: var(--danger-soft);
-  color: #fca5a5;
+  color: #d92d20;
   animation: voice-ring 1.6s ease-out infinite;
 }
 
@@ -87,6 +87,6 @@
 }
 
 .voice-error {
-  color: #fca5a5;
+  color: #d92d20;
   font-size: 12.5px;
 }

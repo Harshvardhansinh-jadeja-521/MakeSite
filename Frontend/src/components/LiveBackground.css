@@ -1,0 +1,34 @@
+.live-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: lb-in 1.2s ease both;
+}
+
+.live-bg canvas {
+  display: block;
+}
+
+.live-glow {
+  position: absolute;
+  top: -260px;
+  left: -260px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--lb-glow), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  will-change: transform;
+}
+
+@keyframes lb-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-bg { animation: none; }
+  .live-glow { display: none; }
+}

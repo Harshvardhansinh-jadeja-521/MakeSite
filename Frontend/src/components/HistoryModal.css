@@ -56,7 +56,7 @@
 }
 
 .history-row:hover {
-  border-color: rgba(96, 165, 250, 0.4);
+  border-color: #111111;
   background: var(--glass-hover);
 }
 

@@ -3,7 +3,6 @@ import "./WebsitePreview.css";
 import JSZip from "jszip";
 import { rephraseSection, generateWebsiteHtml } from "../api";
 import Icon from "./Icons";
-import logoImg from "../assets/logo-dark.png";
 import "./EditorShell.css";
 
 const TEMPLATE_OPTIONS = [
@@ -674,7 +673,7 @@ Built with MakeSite AI Engine.
           <button type="button" className="btn btn-ghost btn-sm" onClick={onBack} title="Back to designs">
             <Icon name="arrowLeft" /> <span className="tb-hide">Designs</span>
           </button>
-          <img src={logoImg} alt="MakeSite" width={67} height={22} className="tb-logo" />
+          <span className="wordmark tb-logo">MakeSite</span>
           <label className="tb-select">
             <span className="sr-only">Design</span>
             <select

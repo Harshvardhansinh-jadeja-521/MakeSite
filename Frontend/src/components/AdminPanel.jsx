@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import "./AdminPanel.css";
 import Icon from "./Icons";
-import logoImg from "../assets/logo-dark.png";
 import { apiRequest } from "../api";
 
 const KEY_STORAGE = "makesite_admin_key";
@@ -55,7 +54,7 @@ function AdminLogin({ onUnlock }) {
   return (
     <div className="admin-gate">
       <form className="admin-gate-card glass reveal" onSubmit={submit}>
-        <img src={logoImg} alt="MakeSite" width={91} height={30} />
+        <span className="wordmark">MakeSite</span>
         <span className="admin-gate-icon">
           <Icon name="shield" size={22} />
         </span>
@@ -557,7 +556,7 @@ export default function AdminPanel() {
     <div className="admin">
       <header className="admin-header">
         <div className="admin-brand">
-          <img src={logoImg} alt="MakeSite" width={91} height={30} />
+          <span className="wordmark">MakeSite</span>
           <span className="admin-badge">
             <Icon name="shield" size={13} /> Admin
           </span>

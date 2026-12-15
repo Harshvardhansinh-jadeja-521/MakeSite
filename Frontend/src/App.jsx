@@ -6,8 +6,10 @@ import TemplateSelector from "./components/TemplateSelector";
 import VoiceInput from "./components/VoiceInput";
 import HistoryModal from "./components/HistoryModal";
 import AuthModal from "./components/AuthModal";
+import HeroDemo from "./components/HeroDemo";
+import ThemeToggle from "./components/ThemeToggle";
+import LiveBackground from "./components/LiveBackground";
 import Icon from "./components/Icons";
-import logoImg from "./assets/logo-dark.png";
 import {
   checkHealth,
   extractBusinessInfo,
@@ -539,10 +541,10 @@ function App() {
 
   return (
     <div className="studio">
+      {activeStep < 2 && <LiveBackground />}
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <div className="aurora" aria-hidden="true" />
 
       <header className="studio-header">
         <div className="studio-header-inner">
@@ -553,7 +555,7 @@ function App() {
             title="Start a new website"
             aria-label="MakeSite: start a new website"
           >
-            <img src={logoImg} alt="" width={91} height={30} className="brand-logo" fetchPriority="high" />
+            <span className="wordmark brand-logo" aria-hidden="true">MakeSite</span>
           </button>
 
           <nav className="steps" aria-label="Progress">
@@ -577,6 +579,7 @@ function App() {
           </nav>
 
           <div className="account">
+            <ThemeToggle />
             {user ? (
               <>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowHistoryModal(true)}>
@@ -692,17 +695,20 @@ function App() {
 
             </div>
 
-            <ul className="features">
-              {FEATURES.map((f, i) => (
-                <li key={f.title} className="feature glass reveal" style={{ "--i": 5 + i }}>
-                  <span className="feature-icon">
-                    <Icon name={f.icon} size={18} />
-                  </span>
-                  <strong>{f.title}</strong>
-                  <p>{f.text}</p>
-                </li>
-              ))}
-            </ul>
+            <div className="hero-side">
+              <HeroDemo />
+              <ul className="features">
+                {FEATURES.map((f) => (
+                  <li key={f.title} className="feature">
+                    <span className="feature-icon">
+                      <Icon name={f.icon} size={16} />
+                    </span>
+                    <strong>{f.title}</strong>
+                    <p>{f.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         )}
 
