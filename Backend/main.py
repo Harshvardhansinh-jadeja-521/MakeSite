@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-from fastapi import FastAPI, Request, status, HTTPException
+from fastapi import Depends, FastAPI, Request, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -58,6 +58,7 @@ from validation import (
     validate_initial_description,
 )
 from content_generation import async_generate_website_content, async_rephrase_section
+from admin import router as admin_router, require_admin
 from website_generator import (
     generate_standalone_website_html,
     get_available_templates,
@@ -772,13 +773,14 @@ async def delete_user_project(project_id: int, request: Request):
     "/training-prompts/stats",
     response_model=TrainingStatsResponse,
     tags=["Training Prompts"],
+    dependencies=[Depends(require_admin)],
 )
 async def training_stats():
     """Returns dataset metrics for captured user prompts to be used in model fine-tuning."""
     return get_training_stats()
 
 
-@app.get("/training-prompts/export", tags=["Training Prompts"])
+@app.get("/training-prompts/export", tags=["Training Prompts"], dependencies=[Depends(require_admin)])
 async def export_training_prompts(
     limit: int = 200,
     offset: int = 0,
@@ -790,3 +792,7 @@ async def export_training_prompts(
         "count": len(prompts),
         "prompts": prompts,
     }
+
+
+# Admin API (key-protected; see admin.py)
+app.include_router(admin_router)
